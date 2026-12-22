@@ -23,7 +23,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Quet gia
-        run: python scrape.py
+        run: python -u scrape.py
         # Gia san pham la du lieu cong khai tren web, khong co so lieu nhan vien hay doanh thu.
       - name: Luu ket qua
         if: ${{ !cancelled() }}   # mot trang loi van luu trang con lai
@@ -31,4 +31,4 @@ jobs:
           git config user.name "giaweb-bot"
           git config user.email "giaweb-bot@users.noreply.github.com"
           git add data
-          if git diff --cached --quiet; then echo "Khong co thay doi"; else git commit -m "Gia web $(date -u +%F)" && git push; fi
+          if git diff --cached --quiet; then echo "Khong co thay doi"; else git commit -m "Gia web $(date -u +%F)" && git pull --rebase && git push; fi
