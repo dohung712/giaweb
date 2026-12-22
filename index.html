@@ -181,6 +181,7 @@ html.dark{filter:invert(.92) hue-rotate(180deg);background:#fff}html.dark img,ht
 #navbar{top:0;padding:0 8px}nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:6px 0}nav .ng{flex:none}nav button{padding:9px 13px}nav:has(.ng.open){flex-wrap:wrap;overflow:visible}
 #qbar{padding:8px 10px 6px}.qg{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-top:7px}.qg>*{flex:none}
 .wrap{padding:10px;gap:12px}aside{order:2}#main [style*="min-width"]{min-width:0!important}#main{min-width:0}#main .card{max-width:calc(100vw - 20px);overflow-x:auto}}
+#erpbar .eb{padding:10px 20px;background:#F0FDF4;border-bottom:1px solid var(--line);font-size:13.5px}#erpbar form{margin-top:6px;max-width:460px}#erpbar p{margin:6px 0 0}
 </style>
 </head><body>
 <header>
@@ -192,7 +193,7 @@ html.dark{filter:invert(.92) hue-rotate(180deg);background:#fff}html.dark img,ht
 </header>
 <div id="navbar" class="no-print"><nav id="nav"></nav></div>
 <div id="qbar" class="no-print" style="display:none"><div class="qr"><input id="qq" type="search" data-gq="1" placeholder="🔎 Tìm nhanh: s25 ultra · iphone16 · hoặc gõ câu rồi Enter: samsung giảm 10% trên 2tr còn hàng   (phím /)" autocomplete="off"></div><div id="qch"></div></div>
-<div id="prog"><i></i></div><div id="progt"></div>
+<div id="erpbar" class="no-print"></div><div id="prog"><i></i></div><div id="progt"></div>
 <div class="wrap">
   <aside id="side"></aside>
   <main id="main"></main>
@@ -1649,7 +1650,7 @@ async function hashStr(s){if(!(window.crypto&&crypto.subtle))return cyrb(s);cons
 async function bkDir(ask){const h=await kvGet('dir_bk');if(!h)return null;try{let p=await h.queryPermission({mode:'readwrite'});if(p!=='granted'&&ask)p=await h.requestPermission({mode:'readwrite'});return p==='granted'?h:null}catch(e){return null}}
 async function backupSnaps(list,ask){
   const h=await bkDir(ask);if(!h)return{n:0,skip:0,nodir:true};let n=0,skip=0;
-  for(const s of list){const js=snapJson(s),hs=await hashStr(js);
+  for(const s of list){if(s.cf)continue;const js=snapJson(s),hs=await hashStr(js);
     if(await kvGet('bk_'+s.id)===hs){skip++;continue}
     const fh=await h.getFileHandle(`Gia_${s.ng}_${s.date}.json`,{create:true}),w=await fh.createWritable();await w.write(js);await w.close();await kvPut('bk_'+s.id,hs);n++}
   return{n,skip};
@@ -1675,7 +1676,7 @@ async function backupNow(){
 }
 function exportBackup(){
   if(!S.snaps.length)return toast('Chưa có dữ liệu để xuất');
-  const js='['+S.snaps.map(snapJson).join(',')+']',a=document.createElement('a');
+  const js='['+S.snaps.filter(s=>!s.cf).map(snapJson).join(',')+']',a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([js],{type:'application/json'}));a.download='Sao-luu-gia-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
   toast(`Đã xuất ${S.snaps.length} bản giá (${days().length} ngày)`);
 }
@@ -2915,13 +2916,68 @@ document.addEventListener('change',ev=>{
   S.web[k]=e.type==='checkbox'?e.checked:(['min','max','dp'].includes(k)?Math.max(0,+e.value||0):e.value);webSaveF();render();
 });
 
+/* ========== Giá ERP trên link: gói đã khóa mã, tự tải về mỗi lần mở ========== */
+const ONWEB=/^https?:$/.test(location.protocol);let ERPW={},ERPS={},erpBusy=false,erpLast=0;try{ERPW=JSON.parse(localStorage.getItem('pt_erpw')||'{}')}catch(e){}
+const hex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join(''),unhex=s=>new Uint8Array((s.match(/.{2}/g)||[]).map(x=>parseInt(x,16)));
+async function erpKey(code,salt){
+  const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(code.replace(/\s/g,'').toLowerCase()),'PBKDF2',false,['deriveBits']);
+  return new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt,iterations:600000},k,512));
+}
+async function erpOpen(buf,key){
+  const u=new Uint8Array(buf);if(new TextDecoder().decode(u.subarray(0,4))!=='GWE1')throw new Error('gói giá không đúng định dạng');
+  const salt=u.subarray(4,20),iv=u.subarray(20,36),mac=u.subarray(36,68),ct=u.subarray(68),msg=new Uint8Array(32+ct.length);msg.set(salt,0);msg.set(iv,16);msg.set(ct,32);
+  const hk=await crypto.subtle.importKey('raw',key.subarray(32),{name:'HMAC',hash:'SHA-256'},false,['verify']);
+  if(!await crypto.subtle.verify('HMAC',hk,mac,msg))return null;
+  const ak=await crypto.subtle.importKey('raw',key.subarray(0,32),'AES-CBC',false,['decrypt']),p=await crypto.subtle.decrypt({name:'AES-CBC',iv},ak,ct);
+  const n=new DataView(p).getUint32(0,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(p,4,n)));let o=4+n;
+  h.files=h.files.map(f=>{const x=new File([new Uint8Array(p,o,f.s)],f.n);o+=f.s;return x});return h;
+}
+/* Ngành chưa có file của ngày mới nhất thì dùng giá gần nhất, có ghi rõ ngày */
+function erpCarry(){
+  S.snaps=S.snaps.filter(s=>!s.cf);if(!ERPW.key||!S.snaps.length)return;const last=days().pop(),by={};
+  for(const s of S.snaps)(by[s.ng]=by[s.ng]||[]).push(s);
+  for(const g in by){const[n,o]=by[g].sort((a,b)=>a.date<b.date?1:-1);
+    if(n.date<last)S.snaps.push(Object.assign({},n,{id:g+'|'+last,date:last,cf:n.date}));
+    if(o&&n.items.length<o.items.length*.5){const h=new Set(n.items.map(i=>i.code));S.snaps.push(Object.assign({},o,{id:g+'|'+last+'|bu',date:last,cf:o.date,items:o.items.filter(i=>!h.has(i.code))}))}}
+}
+function erpBar(){
+  const b=$('#erpbar');if(!b)return;if(!ONWEB||(!ERPS.info&&!ERPW.key)){b.innerHTML='';return}
+  if(ERPS.ask){b.innerHTML=`<div class="eb"><b>🔒 Nhập mã để xem giá siêu thị</b><form id="erpf" class="row"><input id="erpma" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Mã do quản lý cấp" style="flex:1;min-width:0"><button class="btn">Mở</button></form>${ERPS.err?`<p class="upc">${esc(ERPS.err)}</p>`:'<p class="mut-s">Chỉ nhập một lần trên máy này.</p>'}</div>`;return}
+  const by={};S.snaps.forEach(s=>{const d=s.cf||s.date;if(!by[s.ng]||by[s.ng]<d)by[s.ng]=d});const g={};for(const k in by)(g[by[k]]=g[by[k]]||[]).push(ngName(k));
+  b.innerHTML=`<div class="eb row"><span style="flex:1;min-width:0">🏷 <b>Giá siêu thị</b> ${Object.keys(g).sort().reverse().map(d=>`<b>${dm(d)}</b>: ${esc(g[d].join(', '))}`).join(' · ')}${ERPS.err?` <span class="upc">${esc(ERPS.err)}</span>`:''}</span><button class="btn ghost sm" data-ax="erpget">${erpBusy?'Đang tải…':'🔄 Tải giá mới'}</button></div>`;
+}
+async function erpLoad(manual,code){
+  if(!ONWEB||erpBusy)return;const base=(AUTO.webUrl||'').replace(/\/?$/,'/');erpBusy=true;erpLast=Date.now();ERPS.err='';if(manual)erpBar();
+  try{
+    const r=await fetch(base+'erp-info.json?t='+Date.now(),{cache:'no-store'});if(r.status===404){ERPS={};if(manual)toast('Quản lý chưa đưa giá lên link');return}if(!r.ok)throw new Error('HTTP '+r.status);
+    const info=ERPS.info=await r.json(),same=ERPW.key&&ERPW.salt===info.salt;
+    if(!code&&!same){ERPS.ask=true;return}
+    if(!code&&ERPW.id===info.id&&S.snaps.some(s=>!s.cf)){if(manual)toast('Giá đang là bản mới nhất');return}
+    const f=await fetch(base+'erp.bin?t='+Date.now(),{cache:'no-store'});if(!f.ok)throw new Error('HTTP '+f.status);
+    const buf=await f.arrayBuffer(),salt=new Uint8Array(buf,4,16),key=code?await erpKey(code,salt):unhex(ERPW.key),h=await erpOpen(buf,key);
+    if(!h){ERPS.ask=true;ERPS.err=code?'Mã không đúng, thử lại.':'Mã đã đổi, nhập mã mới.';return}
+    let n=0;for(const x of h.files){try{const s=await parseFile(x);await dbPut(s);S.snaps=S.snaps.filter(y=>y.id!==s.id);S.snaps.push(s);n++}catch(e){console.error(x.name,e)}}
+    if(!n)throw new Error('không đọc được file giá trong gói');
+    ERPS.ask=false;ERPW={salt:hex(salt),key:hex(key),id:hex(new Uint8Array(buf,36,32)),at:h.at};try{localStorage.setItem('pt_erpw',JSON.stringify(ERPW))}catch(e){}
+    erpCarry();afterLoad(true);toast('Đã cập nhật giá siêu thị');
+  }catch(e){ERPS.err=S.snaps.length?'(chưa tải được bản mới)':'Không tải được giá: '+e.message;if(code)ERPS.ask=true}
+  finally{erpBusy=false;erpBar()}
+}
+async function erpInit(){
+  if(!ONWEB)return;const m=location.hash.match(/^#ma=(.+)$/);if(m)history.replaceState(null,'',location.pathname+location.search);
+  if(ERPW.key){erpCarry();afterLoad(true)}erpBar();let c='';try{c=m?decodeURIComponent(m[1]):''}catch(e){}await erpLoad(false,c);
+}
+document.addEventListener('submit',ev=>{if(ev.target.id!=='erpf')return;ev.preventDefault();const v=$('#erpma').value.trim();if(!v)return;ev.target.querySelector('button').textContent='Đang mở…';erpLoad(false,v)});
+document.addEventListener('click',ev=>{if(ev.target.closest('[data-ax=erpget]'))erpLoad(true)});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-erpLast>6e5&&!ERPS.ask)erpLoad(false)});
+
 /* ========== Khởi động ========== */
 (async()=>{
   await dbOpen();
   try{const d=await stGet();if(d){setStock(d);ensureKho()}}catch(e){console.error(e)}
   S.hasDir.gia=!!(await kvGet('dir_gia'));S.hasDir.ton=!!(await kvGet('dir_ton'));S.hasDir.bk=!!(await kvGet('dir_bk'));
   try{cfgH=await kvGet('dir_cfg');S.hasDir.cfg=!!cfgH}catch(_){}
-  S.snaps=await dbAll();try{BC=await kvGet('bc');BCH=(await kvGet('bc_hist'))||[];bcIndex()}catch(e){console.error(e)}afterLoad(true);webInit();window.__S=S;window.__ST=ST;window.__WL=WL;window.__addFiles=addFiles;
+  S.snaps=await dbAll();try{BC=await kvGet('bc');BCH=(await kvGet('bc_hist'))||[];bcIndex()}catch(e){console.error(e)}afterLoad(true);webInit();erpInit();window.__S=S;window.__ST=ST;window.__WL=WL;window.__addFiles=addFiles;
   autoSync(false);
 })();
 </script>
