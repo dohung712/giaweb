@@ -1,6 +1,6 @@
 # giaweb: quét giá thegioididong.com, dienmayxanh.com, topzone.vn và cellphones.com.vn
 
-- **Tool phân tích giá:** https://dohung712.github.io/giaweb/ (file `index.html`). File giá tự nạp chỉ nằm trong trình duyệt của máy đó, không gửi lên đây.
+- **Tool phân tích giá:** https://dohung712.github.io/giaweb/ (file `index.html`). File giá tự nạp chỉ nằm trong trình duyệt của máy đó, không gửi lên đây. Mở link phải đăng nhập bằng tài khoản do chủ quản cấp; tên và số điện thoại nhân viên nằm trên máy chủ đăng nhập, không nằm trong kho này.
 - **Giá web:** `scrape.py` lấy giá, giá niêm yết, đã bán, đánh giá, quà tặng trên ba trang TGDĐ, ĐMX, TopZone và lưu vào thư mục `data`. `p` là giá web đang hiện (gồm giá online theo khung giờ), `l` là giá niêm yết, `pt` là giá thường khi khác `p`.
 - **Giá đối thủ:** `doithu.py` đọc trang danh mục CellphoneS (chậm, theo robots.txt) và ghép với hàng mình.
 - **Giá và tồn siêu thị:** `data/erp.bin` đã khóa bằng mã do quản lý đặt (AES-256, HMAC). Không có mã thì không mở được. `data/erp-info.json` chỉ có thời điểm cập nhật.
