@@ -1968,7 +1968,7 @@ function vPoster(){
   <div class="tb" style="margin-top:8px"><input type="text" id="stktxt" placeholder="Chữ sticker riêng, VD: FLASH SALE" style="flex:1;min-width:0"><input type="color" data-stk="c" value="${s.stkc||'#DC2626'}" title="Màu sticker" style="width:40px;padding:2px"><button class="btn sm" data-a="stktxt">+ Thêm</button></div>
   <div class="row" style="margin-top:6px"><button class="btn ghost sm" data-a="stkimg">🖼 Chèn ảnh/logo</button><input type="file" id="stkfile" accept="image/*" hidden><button class="btn ghost sm" data-a="stkclr">Xóa hết</button></div>
   ${(()=>{const sk=s.stk.find(x=>x.id===s.sel);return sk?`<div class="note i" style="margin-top:8px"><b>Đang chọn:</b> ${esc(sk.t||sk.e||'ảnh')}<label class="f" style="margin-top:6px">Kích thước</label><input type="range" min="40" max="300" value="${Math.round(sk.z*100)}" data-stk="z" style="width:100%"><label class="f">Xoay</label><input type="range" min="-45" max="45" value="${sk.r||0}" data-stk="r" style="width:100%"><button class="btn ghost sm" data-a="stkdel" style="margin-top:6px">🗑 Xóa sticker này</button></div>`:(s.stk.length?'<div class="muc" style="margin-top:6px">Bấm vào sticker trên ảnh để chọn chỉnh size/xoay.</div>':'')})()}
-  <div class="row" style="margin-top:16px"><button class="btn" data-a="dlposter">⬇ Tải ảnh PNG</button><button class="btn ghost" data-a="cpposter">Sao chép ảnh</button></div></div>
+  <div class="row" style="margin-top:16px"><button class="btn" data-a="dlposter">⬇ Tải ảnh PNG</button><button class="btn ghost" data-a="cpposter">Sao chép ảnh</button></div>${anhDrive()?'<p class="muc" style="margin:8px 0 0">📁 Ảnh tải hoặc sao chép cũng tự lưu vào thư mục ảnh chung của siêu thị.</p>':''}</div>
   <div><div class="pv"><canvas id="cv" style="touch-action:none"></canvas></div><div id="pnote"></div>
   <div class="card" style="margin-top:14px"><div class="sec-h"><h2>📝 Caption đăng fanpage / Zalo <span class="sub">tự tạo theo nội dung ảnh, sửa tuỳ ý</span></h2><div class="row"><button class="btn ghost sm" data-a="capgen">↻ Tạo lại</button><button class="btn sm" data-a="capcp">Sao chép</button></div></div><textarea id="cap" rows="8" style="width:100%"></textarea></div></div></div>`;
 }
@@ -3803,7 +3803,7 @@ const wText=P=>wNhom(P).map(([,L])=>postText({...L[0],items:L.flatMap(x=>x.items
 function postDlg(P,msg,ids){S._wpm=msg;S._wpid=ids;
   const d=$('#pdlg'),mg=isMgr(),L=ids||[];
   d.innerHTML=`<div class="row" style="justify-content:space-between"><h3 style="margin:0">Bài đăng ${P.flatMap(x=>x.items).length} món${wNhom(P).length>1?' · '+wNhom(P).length+' trang':''}</h3><button class="btn ghost sm" data-a="closep">✕</button></div>${msg?`<div class="note ${L.length?'i':''}" style="margin-top:10px">${esc(msg)}${L.map(x=>` · <a href="https://www.facebook.com/${encodeURIComponent(x.id)}" target="_blank" rel="noopener noreferrer">Xem bài${L.length>1?' ở '+esc(x.name):''}</a>`).join('')}</div>`:''}
-  <div class="row" style="margin:12px 0"><button class="btn" data-ax="wshare">📤 Chia sẻ</button><button class="btn ghost" data-ax="wdl">⬇ Tải ảnh</button><button class="btn ghost" data-ax="wcopy">📋 Chép nội dung</button>${mg?'<button class="btn ghost" data-ax="wedit">✎ Sửa ở tab Bài đăng</button>':''}</div>${mg&&S.hasDir.anh?'<p class="muc" style="margin:0 0 10px">📁 Ảnh tool làm cũng tự lưu vào thư mục ảnh truyền thông khi đăng hoặc tải.</p>':''}
+  <div class="row" style="margin:12px 0"><button class="btn" data-ax="wshare">📤 Chia sẻ</button><button class="btn ghost" data-ax="wdl">⬇ Tải ảnh</button><button class="btn ghost" data-ax="wcopy">📋 Chép nội dung</button>${mg?'<button class="btn ghost" data-ax="wedit">✎ Sửa ở tab Bài đăng</button>':''}</div>${anhDrive()?'<p class="muc" style="margin:0 0 10px">📁 Ảnh chia sẻ hoặc tải về cũng tự lưu vào thư mục ảnh chung của siêu thị.</p>':mg&&S.hasDir.anh?'<p class="muc" style="margin:0 0 10px">📁 Ảnh tool làm cũng tự lưu vào thư mục ảnh truyền thông khi đăng hoặc tải.</p>':''}
   ${!L.length&&!fbOk()&&mg?'<p class="muc" style="margin:0 0 10px">Chưa nối Facebook nên tool chưa tự đăng. Nối một lần ở cuối tab 🚀 Tự động, sau đó nút này đăng thẳng lên trang.</p>':''}
   ${wNhom(P).map(([t,Q])=>`${t?`<h4 style="margin:14px 0 8px">→ ${esc(t)} <span class="muc">${Q.flatMap(x=>x.items).length} món</span></h4>`:''}<div style="display:flex;gap:14px;flex-wrap:wrap">${anhHtml(Q)}<pre style="flex:1;min-width:240px;white-space:pre-wrap;font:inherit;margin:0">${esc(wText(Q))}</pre></div>`).join('')}`;
   if(!d.open)d.showModal();
@@ -3956,8 +3956,10 @@ function reelThem(txt,ten,nt){
   if(n)rlSave();return n;
 }
 
-/* ========== Tự lưu ảnh tool làm vào thư mục Dropbox ==========
-   Tên file: ngày giờ - nhóm hàng - tên sản phẩm. Chưa có quyền ghi thì giữ tạm trong máy, bấm một lần là lưu hết. */
+/* ========== Tự lưu ảnh tool làm ==========
+   Tên file: ngày giờ - nhóm hàng - tên sản phẩm.
+   Đã đăng nhập (điện thoại, nhân viên, máy nào cũng vậy): ảnh gửi lên thư mục Google Drive của siêu thị, địa chỉ nhận do máy chủ trả về trong gia_me.
+   Máy ở siêu thị chép thêm từ Drive về Dropbox. Bản mở từ file thì ghi thẳng vào thư mục đã chọn trên máy tính, chưa có quyền ghi thì giữ tạm. */
 let ANHQ=[],ANHP=Promise.resolve();
 const tenFile=t=>String(t).replace(/ · /g,', ').replace(/\/ ?/g,'-').replace(/[\\:*?"<>|\s]+/g,' ').trim(),tenNgan=p=>monAnh(p).ten.replace(/,? (viền|dây) (nhôm|titan|thép|cao su|silicone|vải|thể thao|milan).*$/i,'').trim();
 /* Nhóm hàng của một bài: tên nhóm trong lịch, hoặc nhóm chung của các món */
@@ -3981,9 +3983,46 @@ function luuPoster(b){
 }
 async function anhDir(ask){const h=await kvGet('dir_anh');if(!h)return null;try{let p=await h.queryPermission({mode:'readwrite'});if(p!=='granted'&&ask)p=await h.requestPermission({mode:'readwrite'});return p==='granted'?h:null}catch(e){return null}}
 const anhGhi=async(h,L)=>{for(const{n,b}of L){const w=await(await h.getFileHandle(n,{create:true})).createWritable();await w.write(b);await w.close()}};
+/* --- Gửi lên Drive: ảnh vào hàng chờ trong máy trước rồi mới gửi, nên mất mạng hay tắt tool giữa chừng thì lần sau gửi tiếp --- */
+const anhDrive=()=>ONWEB&&!!TK&&/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(TK.anh||'');
+let ANHG=null,ANHT=0,ANHN=0;/* lượt đang gửi, hẹn gửi lại, số lần lỗi liền nhau */
+const bamAnh=async b=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',await b.arrayBuffer()))].map(x=>x.toString(16).padStart(2,'0')).join('');
+/* Ảnh nặng thì gửi bản JPEG đủ cỡ, chất lượng cao, để đỡ tốn 4G và dung lượng Drive */
+async function nenAnh(b){
+  if(b.size<9e5)return b;
+  try{const im=await createImageBitmap(b),c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0);im.close();
+    const j=await new Promise(r=>c.toBlob(r,'image/jpeg',.94));return j&&j.size<b.size*.8?j:b}catch(e){return b}
+}
+const anhDoc=async()=>db?await kvGet('anh_cho')||[]:ANHQ;
+/* Đổi hàng chờ; khoá lại để hai tab cùng mở không ghi đè nhau */
+const anhHang=fn=>{const lam=async()=>{ANHQ=fn(await anhDoc()).slice(-80);await kvPut('anh_cho',ANHQ)};return navigator.locks?navigator.locks.request('tz-anhcho',lam):lam()};
+/* Ảnh đã gửi trong 2 ngày gần đây, để bấm tải nhiều lần cùng một ảnh thì chỉ lưu một bản */
+function anhDa(k){
+  let M={};try{M=JSON.parse(localStorage.getItem('pt_anhda')||'{}')||{}}catch(e){}if(!k)return M;
+  M[k]=Date.now();try{localStorage.setItem('pt_anhda',JSON.stringify(Object.fromEntries(Object.entries(M).filter(([,t])=>t>Date.now()-2*864e5).slice(-200))))}catch(e){}return M;
+}
+async function anhGui(x){
+  const t=await tkAt(),B=await nenAnh(x.b),b=await new Promise((ok,er)=>{const f=new FileReader();f.onload=()=>ok(String(f.result).split(',')[1]);f.onerror=()=>er(f.error);f.readAsDataURL(B)}),c=new AbortController(),h=setTimeout(()=>c.abort(),9e4);
+  let r;try{r=await(await fetch(TK.anh,{method:'POST',credentials:'omit',body:JSON.stringify({t,n:x.n,b}),signal:c.signal})).json()}catch(e){throw new TkLoi('chưa nối được tới Drive',0)}finally{clearTimeout(h)}
+  if(!r||!r.ok)throw new TkLoi(/quota/i.test((r||{}).loi||'')?'Drive đã đầy':(r||{}).loi||'Drive chưa nhận ảnh',(r||{}).ma||500);
+}
+function anhDay(){
+  if(ANHG||!anhDrive()||navigator.onLine===false)return ANHG||Promise.resolve();clearTimeout(ANHT);
+  const lam=async()=>{let cu='';
+    for(;;){const x=(await anhDoc())[0];if(!x||x.n+x.k===cu)break;cu=x.n+x.k;
+      try{await anhGui(x);if(x.k)anhDa(x.k);S.anhLuu=(S.anhLuu||0)+1;S.anhLoi='';ANHN=0}
+      catch(e){if(e.ma!==400){S.anhLoi=e.message;S.anhMa=e.ma;ANHN++;break}console.warn('Bỏ ảnh hỏng: '+x.n)}
+      await anhHang(Q=>Q.filter(q=>x.k?q.k!==x.k:q.n!==x.n));anhVe()}};
+  return ANHG=(navigator.locks?navigator.locks.request('tz-anhgui',{ifAvailable:true},k=>k&&lam()):lam()).catch(e=>console.error(e)).then(()=>{ANHG=null;anhVe();if(ANHQ.length)ANHT=setTimeout(anhDay,Math.min(30,2**ANHN)*6e4)});
+}
+const anhTin=()=>(S.anhLuu?'Đã lưu '+S.anhLuu+' ảnh từ lúc mở tool. ':'')+(ANHQ.length?'Còn '+ANHQ.length+' ảnh chờ gửi'+(S.anhLoi?' ('+esc(S.anhLoi)+')':'')+', tool tự gửi lại. <button class="btn ghost sm" data-ax="anhday">Gửi ngay</button>':'');
+function anhVe(){const b=$('#anhtt');if(b)b.innerHTML=anhTin();tzBar()}
+addEventListener('online',()=>anhDay());document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ANHQ.length)anhDay()});
 function luuAnh(L){
-  if(!L.length||!window.showDirectoryPicker||!isMgr())return ANHP;
+  const dr=anhDrive();if(!L.length||!dr&&(!window.showDirectoryPicker||!isMgr()))return ANHP;
   return ANHP=ANHP.then(async()=>{
+    if(dr){const da=anhDa(),M=await Promise.all(L.map(async x=>({...x,k:x.n.slice(0,10)+await bamAnh(x.b)})));
+      await anhHang(Q=>{for(const x of M)if(!da[x.k]&&!Q.some(q=>q.k===x.k))Q.push(x);return Q});anhVe();anhDay();return}
     const h=await anhDir(false);if(h)try{await anhGhi(h,L);S.anhLuu=(S.anhLuu||0)+L.length;S.anhLoi='';return}catch(e){S.anhLoi=e.name==='NotFoundError'?'không thấy thư mục, chọn lại':e.message}
     const M=new Map([...(await kvGet('anh_cho')||[]),...L].map(x=>[x.n,x]));ANHQ=[...M.values()].slice(-80);await kvPut('anh_cho',ANHQ);tzBar();
   }).catch(e=>console.error(e));
@@ -3999,6 +4038,10 @@ async function anhXa(chon){
   render(true);
 }
 function vLuu(){
+  if(anhDrive())return`<section class="card"><div class="sec-h"><h2>📁 Tự lưu ảnh</h2>${TK.anh_tm?`<a class="btn ghost sm" href="https://drive.google.com/drive/folders/${encodeURIComponent(TK.anh_tm)}" target="_blank" rel="noopener noreferrer">Mở thư mục Drive ↗</a>`:''}</div>
+  <p style="margin:0">Ảnh tool làm để đăng, hẹn giờ, chia sẻ hoặc tải về đều tự lên Google Drive, thư mục <b>01 Anh Truyền Thông</b>. Điện thoại, nhân viên hay máy nào cũng vậy, không phải chọn thư mục hay cấp quyền. Máy ở siêu thị đang mở thì tự chép thêm về Dropbox.</p>
+  <p id="anhtt" style="margin:8px 0 0">${anhTin()}</p>
+  <p class="muc" style="margin:8px 0 0">Tên file: <b>2026-12-23 09h00 - Apple - AirPods 4, Apple Watch SE 3 - 2.png</b>. Sắp theo tên là ra đúng thứ tự ngày.</p></section>`;
   if(!window.showDirectoryPicker)return'';const c=S.hasDir.anh;
   return`<section class="card"><div class="sec-h"><h2>📁 Tự lưu ảnh</h2><button class="btn ${c?'ghost ':''}sm" data-ax="anhdir">${c?'Đổi thư mục':'Chọn thư mục'}</button></div>
   <p style="margin:0">${c?`Ảnh tool làm tự lưu vào thư mục <b>${esc(c)}</b>${S.anhLuu?', đã lưu '+S.anhLuu+' ảnh từ lúc mở tool':''}.`:'Chọn một lần thư mục <b>10 Truyền Thông › 01 Anh Truyền Thông</b> trong Dropbox. Từ đó, ảnh nào tool làm để đăng, hẹn giờ hoặc tải về đều tự lưu vào đó.'}${S.anhLoi?` <span class="upc">${esc(S.anhLoi)}</span>`:''}</p>
@@ -4107,7 +4150,8 @@ function tzBar(){
   const b=$('#tzbar');if(!b)return;let h='';
   if(isMgr()&&S.tab!=='kq'&&NK.length){const q=congNgay(todayISO(),-1),t2=new Date().getDay()===1,k=(t2?'tuan':'ngay')+q;let x='';try{x=localStorage.getItem('pt_kqxem')||''}catch(e){}
     const T=t2?tongKet(dauTuan(q),q):tongKet(q,q);if(x!==k&&T.L.length)h+=`<div class="eb"><span>📊 <b>${t2?'Tuần trước':'Hôm qua'}</b>: ${T.sp} bài, ${T.reel} reel${T.doc?` · 👍 ${so(T.rx)} · 💬 ${so(T.cm)} · ↗ ${so(T.sh)}`:''}${T.loi.length?` · <b>${T.loi.length} bài lỗi</b>`:''}</span><button class="btn sm" data-ax="kqxem" data-k="${t2?'tuan':'ngay'}|${q}">Xem ${t2?'tổng kết tuần':'báo cáo'}</button><button class="btn ghost sm" data-ax="kqan" data-k="${k}" aria-label="Ẩn">✕</button></div>`}
-  if(isMgr()&&ANHQ.length&&window.showDirectoryPicker)h+=`<div class="eb"><span>📁 ${ANHQ.length} ảnh chờ lưu vào Dropbox${S.hasDir.anh?'':'. Chọn thư mục 10 Truyền Thông › 01 Anh Truyền Thông, chỉ một lần'}</span><button class="btn sm" data-ax="anhxa">${S.hasDir.anh?'Cho phép và lưu':'Chọn thư mục'}</button></div>`;
+  if(anhDrive()){if(isMgr()&&ANHQ.length&&ANHN>2&&S.anhMa)h+=`<div class="eb"><span>📁 ${ANHQ.length} ảnh chưa lên được Drive: ${esc(S.anhLoi)}</span><button class="btn sm" data-ax="anhday">Gửi lại</button></div>`}
+  else if(isMgr()&&ANHQ.length&&window.showDirectoryPicker)h+=`<div class="eb"><span>📁 ${ANHQ.length} ảnh chờ lưu vào Dropbox${S.hasDir.anh?'':'. Chọn thư mục 10 Truyền Thông › 01 Anh Truyền Thông, chỉ một lần'}</span><button class="btn sm" data-ax="anhxa">${S.hasDir.anh?'Cho phép và lưu':'Chọn thư mục'}</button></div>`;
   b.innerHTML=h;
 }
 document.addEventListener('click',ev=>{
@@ -4118,7 +4162,7 @@ document.addEventListener('click',ev=>{
   if(a==='kqdoc')docKQ(true);
   if(a==='kqcopy')navigator.clipboard.writeText(bcText(S.kq.v,S.kq.d||todayISO())).then(()=>toast('Đã chép, dán vào Zalo được ngay'),()=>toast('Trình duyệt không cho chép'));
   if(a==='kqxem'||a==='kqan'){const[v,d]=k.split('|');try{localStorage.setItem('pt_kqxem',a==='kqan'?k:v+d)}catch(e){}if(a==='kqxem'){S.kq={v,d};S.tab='kq';render();scrollTo(0,0)}else tzBar()}
-  if(a==='anhdir')anhXa(true);if(a==='anhxa')anhXa(false);
+  if(a==='anhdir')anhXa(true);if(a==='anhxa')anhXa(false);if(a==='anhday')anhDay();
   if(a==='rlbo'){RL.bo[id]=1;rlSave();render(true)}if(a==='rlla'){RL.bo={};rlSave();render(true)}
   if(a==='rladd'){const n=reelThem($('#rllink').value,$('#rlten').value.trim(),$('#rlnt').value);toast(n?'Đã thêm '+n+' reel':'Không thấy link reel mới. Link phải là của facebook.com');if(n){S.fold.reel=true;render(true)}}
 });
@@ -4380,7 +4424,7 @@ const lichXem=()=>{if(S.tab==='lich'&&!document.hidden&&Date.now()-S.lc.at>3e5)l
   try{cfgH=await kvGet('dir_cfg');S.hasDir.cfg=!!cfgH}catch(_){}
   try{await kmInit()}catch(e){console.error(e)}
   S.snaps=await dbAll();try{BC=await kvGet('bc');BCH=(await kvGet('bc_hist'))||[];bcIndex()}catch(e){console.error(e)}if(ONWEB)S.tab='web';if(TUDONG&&isMgr())S.tab='auto';afterLoad(true);const cho=Promise.all([webInit(),erpInit(),reelLoad()]);window.__S=S;window.__ST=ST;window.__WL=WL;window.__addFiles=addFiles;
-  await autoSync(false);if(ANHQ.length&&await anhDir(false))anhXa(false);
+  await autoSync(false);if(anhDrive())anhDay();else if(ANHQ.length&&await anhDir(false))anhXa(false);
   try{await cho}catch(e){console.error(e)}render(true);docKQ(false);lichNoi(lichDay0);lichNoi(lichSoat0);tuChay();
 })();
 </script>
