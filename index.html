@@ -732,7 +732,7 @@ function renderMain(){
   if(!isMgr()&&!STAFF.includes(S.tab))S.tab='web';
   if(!S.snaps.length&&ONWEB&&S.tab==='watch'){m.innerHTML=head('⭐ Theo dõi','Các món bạn đã bấm ☆')+(watchWeb()||empty('Chưa theo dõi món nào','Vào 🌐 Giá web, bấm ☆ ở món bạn quan tâm.'));return}
   if(!S.snaps.length&&!isMgr()&&S.tab==='poster'){m.innerHTML=empty('Tạo ảnh từ giá siêu thị cần mã','Nhập mã ở thanh phía trên. Chưa có mã thì vào 🌐 Giá web, chạm vào ảnh các món rồi bấm Tạo ảnh & bài đăng.');return}
-  if(!S.snaps.length&&!['web','erp'].includes(S.tab)&&!(ST.ready&&S.tab==='stock')){m.innerHTML=`<div class="card empty"><h2>Bắt đầu: kéo thả file giá vào khung bên trái</h2><p>Dùng các file <b>Gia DT 13.12.xlsx</b>, <b>Gia LT 13.12.xlsx</b>… xuất từ ERP (mẫu 58; Tivi/Tủ lạnh mẫu 97, Gia dụng mẫu 81).<br><br>• Nạp <b>1 ngày</b> → phân tích giá trong ngày: giá tốt nhất, top giảm theo nhóm hàng.<br>• Nạp <b>2 ngày</b> → so sánh tăng/giảm, top thay đổi.<br>• Nạp thêm mỗi ngày → xem lịch sử giá từng sản phẩm.</p><p><button class="btn" data-a="pickfile">Chọn file .xlsx / sao lưu</button> <button class="btn ghost" data-a="pickdir">Chọn thư mục</button></p></div>`;return}
+  if(!S.snaps.length&&!['web','erp'].includes(S.tab)&&!(ST.ready&&S.tab==='stock')){m.innerHTML=`<div class="card empty"><h2>Bắt đầu: kéo thả file giá vào khung bên trái</h2><p>Dùng các file <b>Gia DT 13.12.xlsx</b>, <b>Gia LT 13.12.xlsx</b>… xuất từ ERP (mẫu 58; Tivi/Tủ lạnh mẫu 97, Gia dụng mẫu 81).<br><br>• Nạp <b>1 ngày</b> → phân tích giá trong ngày: giá tốt nhất, top giảm theo nhóm hàng.<br>• Nạp <b>2 ngày</b> → so sánh tăng/giảm, top thay đổi.<br>• Nạp thêm mỗi ngày → xem lịch sử giá từng sản phẩm.</p><p><button class="btn" data-a="pickfile">Chọn file .xlsx / sao lưu</button> <button class="btn ghost" data-a="pickdir">Chọn thư mục</button></p></div>`+(S.tab==='auto'?vFb():'');return}
   if(S.tab==='compare'&&!S.cmp)S.tab='overview';
   const v={ctl:vCtl,agent:vAgent,overview:vOverview,watch:vWatch,saved:vSaved,seg:vSeg,products:vProducts,compare:vCompare,tgdd:vTgdd,history:vHistory,trend:vTrend,stock:vStock,pmh:vPmh,poster:vPoster,post:vPost,auto:vAuto,web:vWeb,erp:vErp}[S.tab]();
   m.innerHTML=(['web','erp'].includes(S.tab)?'':(isMgr()?smartCard():'')+alertBanner())+v;Object.keys(TC).forEach(mountTable);
@@ -2958,11 +2958,17 @@ async function loadBC(file){
   toast('Đã nạp dữ liệu bán chạy '+dmy(j.ngay)+': '+fmt(j.items.length)+' sản phẩm');
 }
 /* --- Hẹn đăng bằng Facebook Graph API (token do bạn tự dán, chỉ lưu trên máy này) --- */
-const fbOk=()=>!!(FB.page&&FB.token);
+const FBTZ='176929685503410',fbOk=()=>!!(FB.page&&FB.token); /* FBTZ: mã trang công khai của TopZone 351 */
 const fbSave=()=>{try{localStorage.setItem('pt_fb',JSON.stringify(FB))}catch(e){}};
+/* Dán token cá nhân (đã Extend) hay token trang đều được: tool tự đổi sang token trang rồi mới lưu */
 async function fbTest(){
-  try{const r=await fetch(AUTO.fbBase+'/'+encodeURIComponent(FB.page)+'?fields=name&access_token='+encodeURIComponent(FB.token)),j=await r.json();
-    if(j.error)throw new Error(j.error.message);FB.name=j.name;fbSave();toast('Đã nối trang: '+j.name);render()}
+  const E=encodeURIComponent,tk=FB.token,g=(p,k)=>fetch(AUTO.fbBase+'/'+p+'&access_token='+E(k)).then(r=>r.json());
+  try{let j=await g(E(FB.page)+'?fields=id,name,access_token',tk);if(j.error)j=await g(E(FB.page)+'?fields=id,name',tk);
+    if(j.error)throw new Error(j.error.message);
+    if(j.access_token)FB.token=j.access_token;else if((await g('me?fields=id',tk)).id!==j.id)throw new Error('token chưa có quyền đăng lên trang này, cần đủ ba quyền pages');
+    FB.page=j.id;FB.name=j.name;delete FB.exp;
+    try{const d=(await g('debug_token?input_token='+E(FB.token),tk)).data;if(d&&d.expires_at!=null)FB.exp=d.expires_at*1000}catch(e){}
+    fbSave();toast('Đã nối trang: '+j.name+(FB.exp?'. Token sắp hết hạn, xem ghi chú':''));render()}
   catch(e){FB.name='';fbSave();toast('Chưa nối được: '+e.message)}
 }
 async function fbSched(x,when){
@@ -3042,11 +3048,15 @@ function vAuto(){
   <p style="margin:6px 0"><b>Hay chọn:</b> ${topK(LRN.y,'m:')}<br><b>Hãng / nhóm ưa thích:</b> ${topK(LRN.y,'h:')} · ${topK(LRN.y,'g:')}<br><b>Hay bỏ:</b> ${topK(LRN.n,'m:')} ${Object.keys(LRN.n).some(k=>k.startsWith('h:')&&lGet(LRN.n,k)>.3)?'· hãng: '+topK(LRN.n,'h:'):''}</p>
   <p style="margin:6px 0"><b>Luật bạn hay chỉnh:</b> ${Object.keys(rl).map(k=>rn[k]+': '+rl[k].length+' lần, gần nhất '+fmt(rl[k][rl[k].length-1][2])).join(' · ')||'chưa chỉnh lần nào'}</p>
   ${sg.map(s=>`<div style="margin-top:6px">💡 ${s[2]}. Đặt ${rn[s[0]].toLowerCase()} = <b>${fmt(s[1])}</b>? <button class="btn sm" data-ax="rule" data-k="${s[0]}" data-v="${s[1]}">Áp dụng</button></div>`).join('')}</section>`;
-  h+=`<section class="card"><div class="sec-h"><h2>📡 Nối Facebook để tự hẹn giờ</h2></div>
+  return h+vFb();
+}
+/* Phần nối Facebook, hiện cả khi máy chưa có giá ERP (đăng bằng giá web vẫn cần) */
+function vFb(){
+  return`<section class="card"><div class="sec-h"><h2>📡 Nối Facebook để tự hẹn giờ</h2></div>
   <p class="muc" style="margin:0 0 8px">Tool gửi ảnh và nội dung thẳng lên trang, đặt giờ đăng để Facebook tự đăng, không cần mở máy và không tốn token Claude. Mã trang và token chỉ lưu trong trình duyệt máy này, không ghi vào file đồng bộ Dropbox.</p>
-  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="fbpage" placeholder="Mã trang (Page ID)" value="${esc(FB.page||'')}" style="width:200px"><input id="fbtok" type="password" placeholder="${FB.token?'Token đã lưu (dán token mới để thay)':'Page access token'}" style="width:260px" autocomplete="off"><button class="btn" data-ax="fbsave">Lưu & kiểm tra</button>${FB.token?'<button class="btn ghost sm" data-ax="fbclear">Bỏ nối</button>':''}</div>
-  <details style="margin-top:10px"><summary class="muc">Cách lấy mã trang và token (làm một lần)</summary><ol class="muc" style="margin:8px 0 0 18px;line-height:1.7"><li>Vào developers.facebook.com, tạo ứng dụng loại "Business" (miễn phí, để chế độ Development, bạn là quản trị).</li><li>Mở Graph API Explorer, chọn ứng dụng, chọn trang TopZone, thêm quyền <b>pages_manage_posts</b> và <b>pages_read_engagement</b>, bấm tạo token trang.</li><li>Đổi sang token dài hạn (Access Token Debugger → Extend) để không phải làm lại.</li><li>Dán mã trang và token vào hai ô trên rồi bấm Lưu & kiểm tra. Bạn tự dán, không gửi cho ai.</li></ol></details></section>`;
-  return h;
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="fbpage" placeholder="Mã trang (Page ID)" value="${esc(FB.page||FBTZ)}" style="width:200px"><input id="fbtok" type="password" placeholder="${FB.token?'Token đã lưu (dán token mới để thay)':'Page access token'}" style="width:260px" autocomplete="off"><button class="btn" data-ax="fbsave">Lưu & kiểm tra</button>${FB.token?'<button class="btn ghost sm" data-ax="fbclear">Bỏ nối</button>':''}</div>
+  ${FB.name&&FB.token?`<p style="margin:10px 0 0">✅ Đã nối <b>${esc(FB.name)}</b>${FB.exp===0?' · token không có ngày hết hạn':FB.exp?` · <span class="upc">token hết hạn ${new Date(FB.exp).toLocaleString('vi-VN')}, làm bước 3 rồi dán lại</span>`:''}</p>`:''}
+  <details style="margin-top:10px" ${FB.token?'':'open'}><summary class="muc">Cách lấy token (làm một lần, trên đúng máy sẽ dùng để đăng)</summary><ol class="muc" style="margin:8px 0 0 18px;line-height:1.7"><li>Vào <a href="https://developers.facebook.com/apps/" target="_blank" rel="noopener noreferrer">developers.facebook.com/apps</a> bằng tài khoản quản trị trang, tạo ứng dụng loại "Business". Nếu ứng dụng có nút gạt Development / Live thì chuyển sang <b>Live</b>, để Development thì khách không thấy bài.</li><li>Mở <a href="https://developers.facebook.com/tools/explorer/" target="_blank" rel="noopener noreferrer">Graph API Explorer</a>, chọn ứng dụng vừa tạo, thêm ba quyền <b>pages_show_list</b>, <b>pages_read_engagement</b>, <b>pages_manage_posts</b>, bấm Generate Access Token và chọn trang TopZone 351.</li><li>Dán token đó vào <a href="https://developers.facebook.com/tools/debug/accesstoken/" target="_blank" rel="noopener noreferrer">Access Token Debugger</a>, bấm <b>Extend Access Token</b> để lấy token dài hạn.</li><li>Dán token dài hạn vào ô trên rồi bấm Lưu & kiểm tra. Tool tự đổi sang token của trang. Bạn tự dán, không gửi cho ai.</li><li>Đăng thử một bài, rồi xem trang bằng máy chưa đăng nhập Facebook. Thấy bài là khách cũng thấy.</li></ol></details></section>`;
 }
 document.addEventListener('click',async ev=>{
   const b=ev.target.closest('[data-ax]');if(!b)return;const a=b.dataset.ax;
