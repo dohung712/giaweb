@@ -146,14 +146,18 @@ def scan_site(site, limit=0, delay=0.15, workers=6):
     loc = [{'filterId': 1, 'filterTypeId': 6, 'sortName': 'FEATURED_PRODUCTS', 'url': ''}]
 
     def do_cate(cate):
-        got_cate, trong, thay = 0, 0, set()
+        got_cate, trong, thay, hong = 0, 0, set(), 0
         for page in range(0, 80):
             body = {'pageIndex': page, 'pageSize': 100, 'provinceId': PROVINCE, 'urlCate': cate, 'cateId': '', 'filters': loc}
             try:
                 j = http(api, body, site, tries=3)
             except Exception as e:  # noqa
                 print(f'  {cate} trang {page}: loi {str(e)[:80]}')
-                break
+                hong += 1  # mot trang loi thi qua trang sau, ba trang lien tiep loi moi dung
+                if hong >= 3:
+                    break
+                continue
+            hong = 0
             prods = ((j or {}).get('data') or {}).get('products') or []
             khoa = {f"{p.get('id')}-{p.get('productPEId') or ''}": p for p in prods}
             if not set(khoa) - thay:
