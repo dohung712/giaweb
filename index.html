@@ -2945,15 +2945,18 @@ const is351=n=>/351 nguyen huu tho/.test(norm(n));
 /* 'ton' = file tồn nạp trên máy này, 'erp' = tồn đi kèm giá ERP trên link, 'web' = tồn quét từ web */
 const tonSrc=()=>{const f=ST.ready&&(!TONE||ST.date>TONE.date)?'ton':TONE?'erp':'',d=f==='ton'?ST.date:TONE&&TONE.date;if(S.web.ts==='web'&&WTON)return'web';if(f&&(S.web.ts==='file'||!WTON||dayAge(d)<=3))return f;return WTON?'web':''};
 const tonDay=()=>({ton:ST.date,erp:TONE&&TONE.me_date,web:WTON&&WTON.date})[tonSrc()]||'';
+const tonVer=()=>'|'+(WTON&&WTON.at||'')+'|'+(TONE&&(TONE.v+'/'+TONE.date+'/'+TONE.me_date)||'');
+/* tồn web chỉ tính quầy TGDĐ 933; hãng bán ở quầy TopZone thì web không biết 351 còn hay hết */
+const TZB=/apple|macbook|iphone|ipad|airpods|shokz|dji|marshall|garmin|insta360|pitaka|alpha works|ugreen|jbl/i,tzc=code=>{const w=(WEBC.get(code)||[])[0];return w&&TZB.test(w.w.b||'')?null:0};
 function stkOf(code){
-  const src=tonSrc(),k=src+'|'+tonDay()+'|'+(ST.ready?ST.n:0);if(TKK!==k){TKC=new Map();TKK=k;if(src==='ton')ST.me=new Set(ST.khos.map((h,i)=>is351(h.name)?i:-1).filter(i=>i>=0))}
+  const src=tonSrc(),k=src+'|'+tonDay()+'|'+(ST.ready?ST.n:0)+tonVer();if(TKK!==k){TKC=new Map();TKK=k;if(src==='ton')ST.me=new Set(ST.khos.map((h,i)=>is351(h.name)?i:-1).filter(i=>i>=0))}
   if(!src||!code)return null;if(TKC.has(code))return TKC.get(code);let r=null;
   if(src==='ton'){r={here:0,dn:0,reg:0,at:[]};const i=ST.codeIdx.get(code);
     if(i!==undefined)for(let a=ST.off[i];a<ST.off[i+1];a++){const o=ST.ord[a]*8,q=ST.rows[o+2],h=ST.rows[o];if(q<=0)continue;r.reg+=q;if(ST.me.has(h)){r.here+=q;r.dn+=q}else if(ST.khoT[h]==='DNA'){r.dn+=q;r.at.push([h,q])}}
     r.at.sort((a,b)=>b[1]-a[1])}
   else if(src==='erp'){const L=TONE.items[code]||[0,0,0,[]];r={here:L[0],dn:L[1],reg:L[2],at:[]};for(let i=0;i<L[3].length;i+=2)r.at.push([L[3][i],L[3][i+1]])}
-  else{const L=WTON.items[code];if(L){const me=new Set(WTON.me);r={here:L.some(x=>me.has(x))?1:0,dn:L.length,reg:L.length,at:L.filter(x=>!me.has(x)).map(x=>[x,0]),web:1}}
-    else{const w=(WEBC.get(code)||[])[0];if(w&&w.w.p>=WTON.min&&!WTON.bo.includes(w.w.g))r={here:0,dn:0,reg:0,at:[],web:1}}}
+  else{const L=WTON.items[code];if(L){const me=new Set(WTON.me);r={here:L.some(x=>me.has(x))?1:tzc(code),dn:L.length,reg:L.length,at:L.filter(x=>!me.has(x)).map(x=>[x,0]),web:1}}
+    else{const w=(WEBC.get(code)||[])[0];if(w&&w.w.p>=WTON.min&&!WTON.bo.includes(w.w.g))r={here:tzc(code),dn:0,reg:0,at:[],web:1}}}
   TKC.set(code,r);return r;
 }
 const HE={TGD:'TGDĐ',AAR:'TopZone','ĐML':'ĐMX','ĐMX':'ĐMX','ĐMM':'ĐMX','ĐMS':'ĐMX'};
@@ -3033,7 +3036,7 @@ const uScore=u=>{const s=stkOf(u.code);return .35*Math.min(u.dpct/.4,1)+.35*u.ho
 let AGC=null,AGK='';
 const bothUni=()=>[...webUni(),...erpUni().filter(u=>!u.ws.length&&u.p>0)];
 function agentData(){
-  const k=uniKey()+'|'+tonSrc()+tonDay()+'|'+LRN.ev+'|'+Object.keys(WL.keys).length+WL.rules.length+'|'+Object.keys(WEX).length+S.web.site;if(AGC&&AGK===k)return AGC;AGK=k;
+  const k=uniKey()+'|'+tonSrc()+tonDay()+tonVer()+'|'+LRN.ev+'|'+Object.keys(WL.keys).length+WL.rules.length+'|'+Object.keys(WEX).length+S.web.site;if(AGC&&AGK===k)return AGC;AGK=k;
   const d=todayISO(),L=bothUni().filter(u=>u.code&&u.p>=2e6&&WEX[u.code]!==d),div=(A,n,per)=>{const c={},seen=new Set(),o=[];for(const u of A){const b=baseName(u.name);if(seen.has(b)||(c[u.g]||0)>=per)continue;seen.add(b);c[u.g]=(c[u.g]||0)+1;o.push(u);if(o.length===n)break}return o};
   const S1=u=>(u._s=uScore(u)),by=(a,b)=>b._s-a._s,here=L.filter(u=>hereU(u)>0&&(u.dpct>=.1||(u.diff!=null&&u.diff<0)));here.forEach(S1);
   /* chỉ gợi ý xin nhóm hàng mà 351 đang bày bán (có từ 3 mã), trừ món bạn quan tâm */
@@ -3066,7 +3069,7 @@ function vWeb(){return vGrid()}
 function vErp(){return vGrid()}
 function vGrid(){
   const erp=S.tab==='erp',W=S.web,all=uniRows();
-  let h=`<div class="hd"><div><h1>${erp?'🏷 Giá ERP':'🌐 Giá web'}</h1><p>${erp?(S.day?'Giá siêu thị '+erpDates():'Chưa có giá'):`TGDĐ + ĐMX <b>${dmy((WEB.tgdd||WEB.dmx||{}).date)}</b>${S.day?` · giá ERP ${erpDates()}`:''}`}${tonSrc()?` · tồn ${tonSrc()==='web'?'từ web':'từ Dropbox'} <b>${dmy(tonDay())}</b>${(ST.ready||TONE)&&WTON?` <a href="#" data-ax="wts">đổi nguồn</a>`:''}`:''}</p></div>
+  let h=`<div class="hd"><div><h1>${erp?'🏷 Giá ERP':'🌐 Giá web'}</h1><p>${erp?(S.day?'Giá siêu thị '+erpDates():'Chưa có giá'):`TGDĐ + ĐMX <b>${dmy((WEB.tgdd||WEB.dmx||{}).date)}</b>${S.day?` · giá ERP ${erpDates()}`:''}`}${tonSrc()?` · tồn ${tonSrc()==='web'?'từ web':'từ Dropbox'} <b>${dmy(tonDay())}</b>${tonSrc()==='web'?' (chưa tính quầy TopZone)':''}${(ST.ready||TONE)&&WTON?` <a href="#" data-ax="wts">đổi nguồn</a>`:''}`:''}</p></div>
   <div class="row no-print"><button class="btn ghost sm" data-ax="webget">🔄 Cập nhật</button><div class="seg"><button class="${W.view==='card'?'on':''}" data-ax="wview" data-k="card">▦ Thẻ</button><button class="${W.view==='tab'?'on':''}" data-ax="wview" data-k="tab">☰ Bảng</button></div></div></div>`;
   if(!all.length)return h+(erp?empty('Chưa có giá ERP trên máy này',ONWEB?'Nhập mã do quản lý cấp ở thanh phía trên, giá sẽ tự về.':'Nạp file giá ở cột trái.'):(S.wload?empty('Đang tải giá web…','Lần đầu mất vài giây, các lần sau mở là có ngay.'):empty('Chưa có dữ liệu giá web',esc(S.wmsg||'Bấm "Cập nhật" để tải.'))))+webData();
   const base=uFilter(all),need=k=>k!=='erp'&&k!=='high'||base.some(u=>u.diff!=null),cnt={};for(const q of QK)cnt[q[0]]=0;for(const u of base)for(const q of QK)if(q[2](u))cnt[q[0]]++;
@@ -3095,7 +3098,7 @@ function watchWeb(){
 function webBox(code,WB,pp){
   let h='';const s=stkOf(code);
   if(WB.length)h+=`<div class="wb"><h4 style="margin:14px 0 6px">🌐 Giá web</h4>${WB.map(({s,w})=>{const d=pp&&pp.sale?pp.sale-w.p:0;return`<p style="margin:0 0 4px"><a href="${esc(wlink(s,w))}" target="_blank" rel="noopener noreferrer">${WSITE[s]} ↗</a> <b>${fmt(w.p)}đ</b>${w.l>w.p?` <span class="old">${fmt(w.l)}</span> <span class="badge dn">-${Math.round((1-w.p/w.l)*100)}%</span>`:''}${d<0?` <span class="dnc">ERP rẻ hơn ${short(-d)}</span>`:d>0?` <span class="upc">ERP cao hơn ${short(d)}</span>`:''}${w.ok?'':' <span class="muc">web tạm hết</span>'}</p>`}).join('')}${WB[0].w.q?`<p class="muc" style="margin:0">🎁 ${esc(WB[0].w.q)}</p>`:''}</div>`;
-  if(s&&tonSrc()!=='ton')h+=`<div class="wb"><h4 style="margin:14px 0 6px">📦 Hàng ở đâu <span class="muc">(${tonSrc()==='web'?'theo web':'Dropbox'} ${dmy(tonDay())})</span></h4><p style="margin:0">351 Nguyễn Hữu Thọ: ${s.here>0?`<b class="dnc">còn hàng${s.web?'':' ('+fmt(s.here)+')'}</b>`:'<b class="upc">hết</b>'}</p>${s.at.length?`<ul class="where">${whereTxt(code,8).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:`<p class="muc" style="margin:4px 0 0">${s.reg>0?'Đà Nẵng hết, miền còn '+fmt(s.reg)+'.':'Không siêu thị nào ở Đà Nẵng còn hàng.'}</p>`}</div>`;
+  if(s&&tonSrc()!=='ton')h+=`<div class="wb"><h4 style="margin:14px 0 6px">📦 Hàng ở đâu <span class="muc">(${tonSrc()==='web'?'theo web':'Dropbox'} ${dmy(tonDay())})</span></h4><p style="margin:0">351 Nguyễn Hữu Thọ: ${s.here>0?`<b class="dnc">còn hàng${s.web?'':' ('+fmt(s.here)+')'}</b>`:s.here===null?'<b>chưa rõ</b> <span class="muc">(tồn trên web không tính quầy TopZone)</span>':'<b class="upc">hết</b>'}</p>${s.at.length?`<ul class="where">${whereTxt(code,8).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:`<p class="muc" style="margin:4px 0 0">${s.reg>0?'Đà Nẵng hết, miền còn '+fmt(s.reg)+'.':s.here===null?'Web không thấy siêu thị nào khác ở Đà Nẵng còn hàng.':'Không siêu thị nào ở Đà Nẵng còn hàng.'}</p>`}</div>`;
   return h;
 }
 function webData(){

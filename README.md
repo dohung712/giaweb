@@ -19,7 +19,7 @@ Tool `Phan-tich-gia.html` (tab 🌐 Giá web) đọc các file này qua địa c
 ```
 python scrape.py --only tgdd --limit 5
 ```
-Chạy đủ cả hai trang mất khoảng 15 phút: `python scrape.py --force`.
+Chạy đủ cả hai trang mất khoảng 10 phút: `python scrape.py --force`.
 
 ## Tỉnh/thành
 Giá lấy theo mã tỉnh `PROVINCE_ID`, mặc định 1020 (Đà Nẵng). Đổi bằng biến môi trường nếu cần.
