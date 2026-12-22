@@ -3115,7 +3115,7 @@ async function webFetch(manual){
     const q='?t='+Date.now(),ri=await fetch(base+'index.json'+q);if(!ri.ok)throw new Error(ri.status===404?'chưa thấy dữ liệu tại địa chỉ này (kho giaweb chưa tạo hoặc chưa quét lần nào)':'HTTP '+ri.status);const idx=await ri.json();
     const nhe=f=>fetch(base+f+q).then(r=>r.ok?r.json():null).catch(()=>null),[D1,D2,TN,TZ,CP]=await Promise.all([...['tgdd','dmx'].map(async s=>{const r=await fetch(base+s+'.json'+q);if(!r.ok)throw new Error(s+': HTTP '+r.status);return r.json()}),nhe('ton-dn.json'),nhe('tz.json'),nhe('cps.json')]);
     WEB.tgdd=D1;WEB.dmx=D2;webStore('tgdd',D1);webStore('dmx',D2);if(TN){WTON=TN;kvPut('web_ton',TN)}if(TZ&&TZ.items){WEB.tz=TZ;webStore('tz',TZ)}if(CP&&CP.m){CPS=CP;kvPut('web_cps',CP)}
-    AUTO_AT=idx.at;kvPut('web_at',idx.at);const cur=WEB.tgdd.date,want=(idx.dates||[]).filter(d=>d<cur).slice(-8);
+    WTRY=WTRY.at===idx.at?{at:idx.at,n:WTRY.n+1}:{at:idx.at,n:0};AUTO_AT=[D1,D2].some(d=>d.at!==idx.at)&&WTRY.n<2?'':idx.at;kvPut('web_at',AUTO_AT);if(!AUTO_AT)setTimeout(()=>{webChk=0;webCheck()},WLAI);const cur=WEB.tgdd.date,want=(idx.dates||[]).filter(d=>d<cur).slice(-8);
     const H=(await kvGet('web_hist'))||{};
     for(const d of want){if(H[d])continue;H[d]={};
       for(const s of ['tgdd','dmx']){try{const r=await fetch(base+'hist/'+d+'-'+s+'.json.gz');if(!r.ok)continue;const j=await gunzipJson(r);H[d][s]=Object.fromEntries(j.items.map(w=>[w.i,[w.p,w.l,w.sd]]))}catch(e){}}}
@@ -3124,7 +3124,7 @@ async function webFetch(manual){
   }catch(e){S.wmsg='Không tải được dữ liệu giá web: '+e.message;return false}
   finally{S.wload=false;render(true);if(manual)toast(S.wmsg)}
 }
-let AUTO_AT='',webChk=0;
+let AUTO_AT='',webChk=0,WTRY={},WLAI=36e4; /* giờ quét mới mà file giá còn cũ (GitHub nhớ tạm 5 phút): 6 phút sau tải lại, tối đa 2 lần */
 /* Có bản quét mới hơn trên mạng thì tự tải */
 async function webCheck(){
   if(!/^(https:\/\/|http:\/\/127\.0\.0\.1)/.test(AUTO.webUrl||'')||Date.now()-webChk<6e5)return;webChk=Date.now();
