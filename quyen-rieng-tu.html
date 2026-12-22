@@ -30,7 +30,8 @@ h1{font-size:26px;line-height:1.3;margin:0 0 4px}h2{font-size:18px;margin:28px 0
 <p>Dữ liệu này nằm trên máy chủ cơ sở dữ liệu Supabase của cửa hàng. Mỗi người chỉ xem và sửa được thông tin của mình, chủ quản xem được danh sách. Mật khẩu do hệ thống đăng nhập giữ ở dạng mã hoá, tool không lưu mật khẩu.</p>
 
 <h2>Dữ liệu được lưu ở đâu</h2>
-<p>Token và dữ liệu lấy từ Facebook chỉ lưu trên máy của người quản trị. Token chỉ gửi tới Facebook để kiểm tra kết nối, đăng bài và đọc kết quả bài đăng. Công cụ không có máy chủ riêng để lưu dữ liệu này, không bán và không chia sẻ cho bên thứ ba.</p>
+<p>Token và dữ liệu lấy từ Facebook chỉ lưu trên máy của người quản trị. Token chỉ gửi tới Facebook để kiểm tra kết nối, đăng bài và đọc kết quả bài đăng. Công cụ không bán và không chia sẻ dữ liệu này cho bên thứ ba.</p>
+<p>Riêng lịch đăng bài được lưu thêm trên máy chủ cơ sở dữ liệu Supabase của cửa hàng để quản lý trong cửa hàng xem bài nào sắp đăng. Lịch gồm: giờ đăng, tên và mã trang, nội dung bài, ảnh xem trước, mã và đường dẫn bài, trạng thái bài. Ảnh xem trước giữ 10 ngày, lịch giữ 60 ngày. Token không được gửi lên đó.</p>
 <p>Trang web của công cụ đặt trên GitHub Pages. GitHub có thể ghi nhận địa chỉ IP của người truy cập theo chính sách của GitHub.</p>
 
 <h2 id="xoa-du-lieu">Xóa dữ liệu</h2>
