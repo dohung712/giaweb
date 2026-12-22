@@ -2875,11 +2875,11 @@ function loadWebDoc(j,quiet){
 async function gunzipJson(res){return await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).json()}
 async function webFetch(manual){
   const base=(AUTO.webUrl||'').replace(/\/?$/,'/');if(!/^(https:\/\/|http:\/\/127\.0\.0\.1)/.test(base)){if(manual)toast('Chưa đặt địa chỉ dữ liệu giá web');return false}
-  S.wmsg='Đang tải dữ liệu giá web…';if(S.tab==='web')render(true);
+  S.wmsg='Đang tải dữ liệu giá web…';S.wload=true;if(manual)toast(S.wmsg);if(S.tab==='web'&&!WEB.tgdd)render(true);
   try{
     const q='?t='+Date.now(),ri=await fetch(base+'index.json'+q);if(!ri.ok)throw new Error(ri.status===404?'chưa thấy dữ liệu tại địa chỉ này (kho giaweb chưa tạo hoặc chưa quét lần nào)':'HTTP '+ri.status);const idx=await ri.json();
-    for(const s of ['tgdd','dmx']){const r=await fetch(base+s+'.json'+q);if(!r.ok)throw new Error(s+': HTTP '+r.status);WEB[s]=await r.json();webStore(s,WEB[s])}
-    try{const r=await fetch(base+'ton-dn.json'+q);if(r.ok){WTON=await r.json();kvPut('web_ton',WTON)}}catch(e){}
+    const[D1,D2,TN]=await Promise.all([...['tgdd','dmx'].map(async s=>{const r=await fetch(base+s+'.json'+q);if(!r.ok)throw new Error(s+': HTTP '+r.status);return r.json()}),fetch(base+'ton-dn.json'+q).then(r=>r.ok?r.json():null).catch(()=>null)]);
+    WEB.tgdd=D1;WEB.dmx=D2;webStore('tgdd',D1);webStore('dmx',D2);if(TN){WTON=TN;kvPut('web_ton',TN)}
     AUTO_AT=idx.at;kvPut('web_at',idx.at);const cur=WEB.tgdd.date,want=(idx.dates||[]).filter(d=>d<cur).slice(-8);
     const H=(await kvGet('web_hist'))||{};
     for(const d of want){if(H[d])continue;H[d]={};
@@ -2887,7 +2887,7 @@ async function webFetch(manual){
     for(const d of Object.keys(H))if(!want.includes(d))delete H[d];
     WEBH=H;await kvPut('web_hist',H);webIndex();S.wmsg='Đã cập nhật giá web ngày '+dmy(cur);return true;
   }catch(e){S.wmsg='Không tải được dữ liệu giá web: '+e.message;return false}
-  finally{render(true);if(manual)toast(S.wmsg)}
+  finally{S.wload=false;render(true);if(manual)toast(S.wmsg)}
 }
 let AUTO_AT='',webChk=0;
 /* Có bản quét mới hơn trên mạng thì tự tải */
@@ -2897,12 +2897,13 @@ async function webCheck(){
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)webCheck()});
 async function webInit(){
-  try{const D=[await kvGet('web_tgdd'),await kvGet('web_dmx')];if(D[0])WEB.tgdd=D[0];if(D[1])WEB.dmx=D[1];WEBH=(await kvGet('web_hist'))||{};webIndex();WTON=await kvGet('web_ton');AUTO_AT=(await kvGet('web_at'))||'';render(true);
+  S.wload=ONWEB;try{const D=[await kvGet('web_tgdd'),await kvGet('web_dmx')];if(D[0])WEB.tgdd=D[0];if(D[1])WEB.dmx=D[1];WEBH=(await kvGet('web_hist'))||{};webIndex();WTON=await kvGet('web_ton');AUTO_AT=(await kvGet('web_at'))||'';render(true);
     await webCheck()}catch(e){console.error(e)}
+  if(S.wload){S.wload=false;render(true)}
 }
 /* ========== Giá web & Giá ERP: thẻ sản phẩm, lọc nhanh, trợ lý, chọn rồi đăng ========== */
 S.web=Object.assign({q:'top',view:'card',erp:false,good:'list',sort:'',site:'',sec:'push'},(()=>{try{return JSON.parse(localStorage.getItem('pt_webf2')||'{}')}catch(e){return{}}})());
-S.wsel=new Set();S.wn=40;S.wbusy=false;const WIMG={};
+S.wsel=new Set();S.wn=40;S.wbusy=false;S.wload=location.protocol!=="file:";const WIMG={};
 const webSaveF=()=>{try{localStorage.setItem('pt_webf2',JSON.stringify(S.web))}catch(e){}};
 const isMgr=()=>!ONWEB||localStorage.getItem('pt_mgr')==='1';
 /* cdn.tgdd.vn chặn trang web khác nhúng ảnh nên trên link chỉ dùng ảnh ở máy chủ cho phép */
@@ -3067,7 +3068,7 @@ function vGrid(){
   const erp=S.tab==='erp',W=S.web,all=uniRows();
   let h=`<div class="hd"><div><h1>${erp?'🏷 Giá ERP':'🌐 Giá web'}</h1><p>${erp?(S.day?'Giá siêu thị '+erpDates():'Chưa có giá'):`TGDĐ + ĐMX <b>${dmy((WEB.tgdd||WEB.dmx||{}).date)}</b>${S.day?` · giá ERP ${erpDates()}`:''}`}${tonSrc()?` · tồn ${tonSrc()==='web'?'từ web':'từ Dropbox'} <b>${dmy(tonDay())}</b>${(ST.ready||TONE)&&WTON?` <a href="#" data-ax="wts">đổi nguồn</a>`:''}`:''}</p></div>
   <div class="row no-print"><button class="btn ghost sm" data-ax="webget">🔄 Cập nhật</button><div class="seg"><button class="${W.view==='card'?'on':''}" data-ax="wview" data-k="card">▦ Thẻ</button><button class="${W.view==='tab'?'on':''}" data-ax="wview" data-k="tab">☰ Bảng</button></div></div></div>`;
-  if(!all.length)return h+(erp?empty('Chưa có giá ERP trên máy này',ONWEB?'Nhập mã do quản lý cấp ở thanh phía trên, giá sẽ tự về.':'Nạp file giá ở cột trái.'):empty('Chưa có dữ liệu giá web',esc(S.wmsg||'Bấm "Cập nhật" để tải.')))+webData();
+  if(!all.length)return h+(erp?empty('Chưa có giá ERP trên máy này',ONWEB?'Nhập mã do quản lý cấp ở thanh phía trên, giá sẽ tự về.':'Nạp file giá ở cột trái.'):(S.wload?empty('Đang tải giá web…','Lần đầu mất vài giây, các lần sau mở là có ngay.'):empty('Chưa có dữ liệu giá web',esc(S.wmsg||'Bấm "Cập nhật" để tải.'))))+webData();
   const base=uFilter(all),need=k=>k!=='erp'&&k!=='high'||base.some(u=>u.diff!=null),cnt={};for(const q of QK)cnt[q[0]]=0;for(const u of base)for(const q of QK)if(q[2](u))cnt[q[0]]++;
   const q=QK.find(x=>x[0]===W.q)||QK[0],sk=W.sort&&SORTS[W.sort]?W.sort:q[3],rows=uCollapse(base.filter(q[2]).sort(SORTS[sk][1])),hid=S.gmin===DEFMIN&&!S.gmax?uFilter(all,'price').filter(u=>u.p<DEFMIN).length:0;
   S._wrows=rows;
