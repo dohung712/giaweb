@@ -2958,23 +2958,43 @@ async function loadBC(file){
   toast('Đã nạp dữ liệu bán chạy '+dmy(j.ngay)+': '+fmt(j.items.length)+' sản phẩm');
 }
 /* --- Hẹn đăng bằng Facebook Graph API (token do bạn tự dán, chỉ lưu trên máy này) --- */
-const FBTZ='176929685503410',fbOk=()=>!!(FB.page&&FB.token); /* FBTZ: mã trang công khai của TopZone 351 */
+const FBTZ='176929685503410'; /* mã trang công khai của TopZone 351 */
+/* FB.pages: các trang đã nối {id,name,token,exp,on}. Chỉ trang đang tick (on) mới được đăng */
 const fbSave=()=>{try{localStorage.setItem('pt_fb',JSON.stringify(FB))}catch(e){}};
-/* Dán token cá nhân (đã Extend) hay token trang đều được: tool tự đổi sang token trang rồi mới lưu */
-async function fbTest(){
-  const E=encodeURIComponent,tk=FB.token,g=(p,k)=>fetch(AUTO.fbBase+'/'+p+'&access_token='+E(k)).then(r=>r.json());
-  try{let j=await g(E(FB.page)+'?fields=id,name,access_token',tk);if(j.error)j=await g(E(FB.page)+'?fields=id,name',tk);
-    if(j.error)throw new Error(j.error.message);
-    if(j.access_token)FB.token=j.access_token;else if((await g('me?fields=id',tk)).id!==j.id)throw new Error('token chưa được gắn với trang này. Làm lại bước 2: đủ bốn quyền và nhớ chọn trang TopZone 351');
-    FB.page=j.id;FB.name=j.name;delete FB.exp;
-    try{const d=(await g('debug_token?input_token='+E(FB.token),tk)).data;if(d&&d.expires_at!=null)FB.exp=d.expires_at*1000}catch(e){}
-    fbSave();toast('Đã nối trang: '+j.name+(FB.exp?'. Token sắp hết hạn, xem ghi chú':''));render()}
-  catch(e){FB.name='';fbSave();toast('Chưa nối được: '+e.message)}
+if(FB.token&&!FB.pages){FB={pages:[{id:FB.page||FBTZ,name:FB.name||'',token:FB.token,exp:FB.exp,on:true}]};fbSave()}
+const fbPs=()=>FB.pages||[],fbOn=()=>fbPs().filter(p=>p.on&&p.token),fbOk=()=>fbOn().length>0,fbTen=()=>fbOn().map(p=>p.name||p.id).join(' · ');
+/* Đã đăng/hẹn bài k lên trang id chưa: nhớ theo từng trang, trang lỗi thì chạy lại chỉ đăng trang đó */
+const daDang=(k,id)=>{const s=SENT[k];return!!s&&(s.pg?!!s.pg[id]:id===FBTZ)};
+const ghiDang=(k,id,post,codes)=>{const s=SENT[k]||(SENT[k]={id:post,codes,pg:{}});if(!s.pg)s.pg={[FBTZ]:s.id};s.pg[id]=post;s.at=Date.now();sentSave()};
+/* Dán token cá nhân (đã Extend): hiện mọi trang quản lý để tick. Dán token trang: nối riêng trang đó. Bỏ trống: kiểm tra lại các trang đã nối */
+async function fbTest(tk){
+  const E=encodeURIComponent,g=(p,k)=>fetch(AUTO.fbBase+'/'+p+'&access_token='+E(k)).then(r=>r.json());
+  try{
+    if(!tk){for(const p of fbPs()){const j=await g('me?fields=id,name',p.token);if(j.error)p.loi=1;else delete p.loi}
+      fbSave();const h=fbPs().filter(p=>p.loi);toast(h.length?'Token hỏng, cần dán lại: '+h.map(p=>p.name).join(' · '):'Các trang đã nối vẫn dùng tốt');render();return}
+    let L=[];const a=await g('me/accounts?fields=id,name,access_token,tasks&limit=100',tk);
+    if(a.data){
+      L=a.data.filter(p=>p.access_token&&(!p.tasks||p.tasks.includes('CREATE_CONTENT')));
+      if(!L.some(p=>p.id===FBTZ)){const j=await g(FBTZ+'?fields=id,name,access_token',tk);if(j.access_token)L.unshift(j)}
+      if(!L.length)throw new Error('token chưa được gắn với trang nào. Làm lại bước 2: đủ bốn quyền và nhớ chọn trang');
+    }else{
+      const j=await g('me?fields=id,name,can_post',tk);
+      if(j.error)throw new Error(j.error.code===100?'token chưa đủ bốn quyền, làm lại bước 2':j.error.message);
+      if(j.can_post===false)throw new Error('token chưa có quyền đăng lên trang '+j.name);
+      L=[{id:j.id,name:j.name,access_token:tk}];
+    }
+    await Promise.all(L.map(async p=>{try{const d=(await g('debug_token?input_token='+E(p.access_token),tk)).data;if(d&&d.expires_at!=null)p.exp=d.expires_at*1000}catch(e){}}));
+    const cu=new Map(fbPs().map(p=>[p.id,p]));if(!FB.pages)FB.pages=[];
+    for(const p of L){const c=cu.get(p.id);
+      if(c){Object.assign(c,{name:p.name,token:p.access_token,exp:p.exp});delete c.loi}
+      else if(L.length===1||(!cu.size&&p.id===FBTZ))FB.pages.push({id:p.id,name:p.name,token:p.access_token,exp:p.exp,on:true})}
+    S.fbL=L;fbSave();toast(L.length===1?'Đã nối trang: '+L[0].name:'Thấy '+L.length+' trang. Tick trang muốn đăng ở bên dưới');render();
+  }catch(e){toast('Chưa nối được: '+e.message)}
 }
-async function fbSched(x,when){
+async function fbSched(x,when,pg){
   const fd=new FormData();fd.append('source',await toBlob(x),'post.png');fd.append('caption',postText(x));fd.append('published','false');
-  fd.append('scheduled_publish_time',String(Math.floor(when/1000)));fd.append('access_token',FB.token);
-  const r=await fetch(AUTO.fbBase+'/'+encodeURIComponent(FB.page)+'/photos',{method:'POST',body:fd}),j=await r.json();
+  fd.append('scheduled_publish_time',String(Math.floor(when/1000)));fd.append('access_token',pg.token);
+  const r=await fetch(AUTO.fbBase+'/'+encodeURIComponent(pg.id)+'/photos',{method:'POST',body:fd}),j=await r.json();
   if(j.error)throw new Error(j.error.message);return j.post_id||j.id;
 }
 const sentSave=()=>{const lim=Date.now()-30*864e5;for(const k in SENT)if(SENT[k].at<lim)delete SENT[k];try{localStorage.setItem('pt_sent',JSON.stringify(SENT))}catch(e){}};
@@ -2995,15 +3015,18 @@ async function autoRun(manual){
     const P=postPlan(date);log('Kế hoạch '+dmy(date)+': '+P.length+' bài'+(S.smart!==false?' (chọn món thông minh)':''));
     if(!P.length)throw new Error('Không đủ sản phẩm đạt điều kiện');
     if(!fbOk()){log('Chưa nối Facebook nên chưa hẹn được. Bấm "Lưu cả ngày" ở tab Bài đăng, hoặc nối Facebook bên dưới.');return}
-    let n=0;
+    let n=0;const TR=fbOn();
     for(const x of P){
       const key=date+'|'+x.time+'|'+x.cat,when=new Date(date+'T'+x.time+':00').getTime();
-      if(SENT[key]){log(x.time+' · đã hẹn trước đó, bỏ qua');continue}
+      const con=TR.filter(p=>!daDang(key,p.id));if(!con.length){log(x.time+' · đã hẹn trước đó, bỏ qua');continue}
       if(when-Date.now()<12*60*1000){log(x.time+' · đã qua hoặc sát giờ, bỏ qua');continue}
-      try{const id=await fbSched(x,when);SENT[key]={id,at:Date.now(),codes:x.items.map(p=>p.code)};sentSave();n++;log(x.time+' · đã hẹn đăng ('+x.items.length+' món)')}
-      catch(e){log(x.time+' · lỗi: '+e.message)}
+      let k=0;for(const p of con){
+        try{ghiDang(key,p.id,await fbSched(x,when,p),x.items.map(q=>q.code));k++;n++}
+        catch(e){log(x.time+' · '+(TR.length>1?p.name+' · ':'')+'lỗi: '+e.message)}
+      }
+      if(k)log(x.time+' · đã hẹn đăng ('+x.items.length+' món)'+(TR.length>1?' lên '+k+' trang':''));
     }
-    log('Xong: hẹn mới '+n+' bài.');
+    log('Xong: hẹn mới '+n+' bài'+(TR.length>1?', tính cả '+TR.length+' trang':'')+'.');
   }catch(e){log('⚠️ '+e.message)}
   finally{S.arun=false;S.tab=tab0;toast(S.alog[S.alog.length-1]||'Xong');render(true)}
 }
@@ -3018,7 +3041,7 @@ function vAuto(){
   ${row(!!S.day&&age<=AUTO.maxAge,S.day?`Giá ngày <b>${dmy(S.day)}</b>${age>AUTO.maxAge?' · <span class="upc">chưa có giá hôm nay, tool sẽ không hẹn bài bằng giá cũ</span>':''}`:'Chưa nạp file giá')}
   ${row(ST.ready,ST.ready?`Tồn kho ngày <b>${dmy(ST.date)}</b>`:'Chưa nạp tồn kho (chưa loại được món hết hàng)')}
   ${row(!!BC&&bcAge<=14,BC?`Dữ liệu bán chạy ngày <b>${dmy(BC.ngay)}</b> · ${fmt(BC.items.length)} sản phẩm · khớp <b>${mt}/${mtot}</b> món đang giảm${BCVEL?' · có tốc độ bán':' · chưa có tốc độ bán (nạp lần sau cách ≥3 ngày để tool tính)'}${bcAge>14?' · <span class="upc">đã cũ, nên cập nhật</span>':''}`:'Chưa có dữ liệu bán chạy', `<label class="btn ghost sm">📥 Nạp ban-chay-tgdd.json<input type="file" accept=".json" data-bcf="1" hidden></label>`)}
-  ${row(fbOk()&&!!FB.name,fbOk()?`Facebook: <b>${esc(FB.name||'(chưa kiểm tra)')}</b>`:'Chưa nối Facebook (nối ở cuối trang để tool tự hẹn giờ)')}
+  ${row(fbOk()&&!fbOn().some(p=>p.loi),fbOk()?`Facebook${fbOn().length>1?' ('+fbOn().length+' trang)':''}: <b>${esc(fbTen())}</b>`:'Chưa nối Facebook (nối ở cuối trang để tool tự hẹn giờ)')}
   ${row(LRN.ev>0,LRN.ev?`Đã học từ <b>${LRN.ev}</b> lựa chọn của bạn`:'Chưa học gì: bấm ✕ món không hợp, hoặc chép/lưu bài ở tab Bài đăng, tool sẽ nhớ gu của bạn')}</section>`;
   h+=`<section class="card"><div class="sec-h"><h2>Chạy tự động</h2></div>
   <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button class="btn" data-ax="run" ${S.arun?'disabled':''}>${S.arun?'Đang chạy…':'▶ Tạo & hẹn giờ cả ngày'}</button>
@@ -3032,7 +3055,7 @@ function vAuto(){
   ${S.alog.length?`<pre style="margin:12px 0 0;white-space:pre-wrap;font:inherit;background:var(--bg);border-radius:8px;padding:10px">${esc(S.alog.join('\n'))}</pre>`:''}
   <p class="muc" style="margin:10px 0 0">Điểm mỗi món = giá giảm + độ bán chạy + tồn kho + hợp gu của bạn + đang theo dõi. Món nào dưới độ chọn lọc sẽ bị bỏ, bài nào dưới 3 món thì không đăng.</p></section>`;
   const P=S.day?postPlan(date):[];
-  h+=`<section class="card"><div class="sec-h"><h2>Kế hoạch ${dmy(date)}</h2></div>${P.length?P.map(x=>{const k=date+'|'+x.time+'|'+x.cat,sent=SENT[k];return`<div style="padding:8px 0;border-bottom:1px solid var(--line)"><b>${x.time} · ${esc(x.label||PCAT[x.cat][0])}</b> ${sent?'<span class="dnc">· đã hẹn trên Facebook</span>':''}<div style="margin-top:4px">${x.items.map(p=>`<div style="font-size:13px">${esc(shortN(p.name))} · <b>${fmt(p.sale)}đ</b> · -${Math.round(p.dpct*100)}% · điểm ${Math.round(score(p)*100)} <span class="muc">${esc(whyTags(p).join(' · '))}</span></div>`).join('')}</div></div>`}).join(''):'<p class="muc">Chưa đủ dữ liệu để lập kế hoạch.</p>'}</section>`;
+  h+=`<section class="card"><div class="sec-h"><h2>Kế hoạch ${dmy(date)}</h2></div>${P.length?P.map(x=>{const k=date+'|'+x.time+'|'+x.cat,c=fbOn().filter(p=>daDang(k,p.id)).length,sent=c||SENT[k];return`<div style="padding:8px 0;border-bottom:1px solid var(--line)"><b>${x.time} · ${esc(x.label||PCAT[x.cat][0])}</b> ${sent?`<span class="dnc">· đã hẹn trên Facebook${fbOn().length>1?' ('+c+'/'+fbOn().length+' trang)':''}</span>`:''}<div style="margin-top:4px">${x.items.map(p=>`<div style="font-size:13px">${esc(shortN(p.name))} · <b>${fmt(p.sale)}đ</b> · -${Math.round(p.dpct*100)}% · điểm ${Math.round(score(p)*100)} <span class="muc">${esc(whyTags(p).join(' · '))}</span></div>`).join('')}</div></div>`}).join(''):'<p class="muc">Chưa đủ dữ liệu để lập kế hoạch.</p>'}</section>`;
   if(S.day){
     const F=allP().filter(p=>p.disc>0&&p.sale>=S.rule.minAcc&&stockOk(p,S.rule.stock)).sort(smartSort);const seen=new Set(),top=[];
     for(const p of F){const k=baseName(p.name);if(seen.has(k))continue;seen.add(k);top.push(p);if(top.length===12)break}
@@ -3052,11 +3075,15 @@ function vAuto(){
 }
 /* Phần nối Facebook, hiện cả khi máy chưa có giá ERP (đăng bằng giá web vẫn cần) */
 function vFb(){
+  const L=fbPs(),co=new Set(L.map(p=>p.id)),them=(S.fbL||[]).filter(p=>!co.has(p.id)),n=fbOn().length;
+  const han=p=>p.loi?'<span class="upc">token hỏng, dán lại</span>':p.exp===0?'token không có ngày hết hạn':p.exp?`<span class="upc">token hết hạn ${new Date(p.exp).toLocaleString('vi-VN')}, làm bước 3 rồi dán lại</span>`:'';
+  const dong=(p,luu)=>`<div style="display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)"><label style="flex:1;cursor:pointer"><input type="checkbox" data-fbpg="${esc(p.id)}" ${luu&&p.on?'checked':''}> <b>${esc(p.name||p.id)}</b> <span class="muc">${han(p)}</span></label>${luu?`<button class="btn ghost sm" data-ax="fbdel" data-id="${esc(p.id)}">Bỏ nối</button>`:''}</div>`;
   return`<section class="card"><div class="sec-h"><h2>📡 Nối Facebook để tự hẹn giờ</h2></div>
-  <p class="muc" style="margin:0 0 8px">Tool gửi ảnh và nội dung thẳng lên trang, đặt giờ đăng để Facebook tự đăng, không cần mở máy và không tốn token Claude. Mã trang và token chỉ lưu trong trình duyệt máy này, không ghi vào file đồng bộ Dropbox.</p>
-  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="fbpage" placeholder="Mã trang (Page ID)" value="${esc(FB.page||FBTZ)}" style="width:200px"><input id="fbtok" type="password" placeholder="${FB.token?'Token đã lưu (dán token mới để thay)':'Page access token'}" style="width:260px" autocomplete="off"><button class="btn" data-ax="fbsave">Lưu & kiểm tra</button>${FB.token?'<button class="btn ghost sm" data-ax="fbclear">Bỏ nối</button>':''}</div>
-  ${FB.name&&FB.token?`<p style="margin:10px 0 0">✅ Đã nối <b>${esc(FB.name)}</b>${FB.exp===0?' · token không có ngày hết hạn':FB.exp?` · <span class="upc">token hết hạn ${new Date(FB.exp).toLocaleString('vi-VN')}, làm bước 3 rồi dán lại</span>`:''}</p>`:''}
-  <details style="margin-top:10px" ${FB.token?'':'open'}><summary class="muc">Cách lấy token (làm một lần, trên đúng máy sẽ dùng để đăng)</summary><ol class="muc" style="margin:8px 0 0 18px;line-height:1.7"><li>Mở <a href="https://developers.facebook.com/tools/explorer/" target="_blank" rel="noopener noreferrer">Graph API Explorer</a> bằng tài khoản quản trị trang. Ở "Ứng dụng trên Meta" chọn <b>TopZone Content Manager</b> (đã phát hành sẵn, không cần tạo ứng dụng mới).</li><li>Thêm bốn quyền <b>pages_show_list</b>, <b>pages_read_engagement</b>, <b>pages_manage_posts</b>, <b>business_management</b> (trang do tài khoản doanh nghiệp sở hữu nên thiếu quyền cuối là không thấy trang). Bấm <b>Generate Access Token</b>, trong cửa sổ Facebook hiện ra nhớ chọn trang TopZone 351 và doanh nghiệp sở hữu trang.</li><li>Dán token đó vào <a href="https://developers.facebook.com/tools/debug/accesstoken/" target="_blank" rel="noopener noreferrer">Access Token Debugger</a>, bấm <b>Extend Access Token</b> để lấy token dài hạn.</li><li>Dán token dài hạn vào ô trên rồi bấm Lưu & kiểm tra. Tool tự đổi sang token của trang. Bạn tự dán, không gửi cho ai.</li><li>Đăng thử một bài, rồi xem trang bằng máy chưa đăng nhập Facebook. Thấy bài là khách cũng thấy.</li></ol></details></section>`;
+  <p class="muc" style="margin:0 0 8px">Tool gửi ảnh và nội dung thẳng lên trang, đặt giờ đăng để Facebook tự đăng, không cần mở máy và không tốn token Claude. Token chỉ lưu trong trình duyệt máy này, không ghi vào file đồng bộ Dropbox.</p>
+  ${L.length||them.length?`<div style="margin:0 0 12px"><p style="margin:0 0 2px">${n?`✅ Đang đăng lên <b>${n} trang</b>`:'⚠️ Chưa tick trang nào'}</p>${L.map(p=>dong(p,true)).join('')}${them.map(p=>dong(p,false)).join('')}
+  <p class="muc" style="margin:8px 0 0">Mỗi bài lên mọi trang được tick. Bài ghi địa chỉ và hotline 351, nên chỉ tick trang hợp nội dung.${S.fbL?'':' Muốn thêm trang: dán lại token dài hạn rồi bấm Lưu & kiểm tra, tool hiện mọi trang bạn quản lý để tick.'}</p></div>`:''}
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="fbtok" type="password" placeholder="${L.length?'Dán token để thêm trang':'Page access token'}" style="width:260px" autocomplete="off"><button class="btn" data-ax="fbsave">Lưu & kiểm tra</button></div>
+  <details style="margin-top:10px" ${L.length?'':'open'}><summary class="muc">Cách lấy token (làm một lần, trên đúng máy sẽ dùng để đăng)</summary><ol class="muc" style="margin:8px 0 0 18px;line-height:1.7"><li>Mở <a href="https://developers.facebook.com/tools/explorer/" target="_blank" rel="noopener noreferrer">Graph API Explorer</a> bằng tài khoản quản trị trang. Ở "Ứng dụng trên Meta" chọn <b>TopZone Content Manager</b> (đã phát hành sẵn, không cần tạo ứng dụng mới).</li><li>Thêm bốn quyền <b>pages_show_list</b>, <b>pages_read_engagement</b>, <b>pages_manage_posts</b>, <b>business_management</b> (trang do tài khoản doanh nghiệp sở hữu nên thiếu quyền cuối là không thấy trang). Bấm <b>Generate Access Token</b>, trong cửa sổ Facebook hiện ra nhớ chọn mọi trang muốn đăng và doanh nghiệp sở hữu trang.</li><li>Dán token đó vào <a href="https://developers.facebook.com/tools/debug/accesstoken/" target="_blank" rel="noopener noreferrer">Access Token Debugger</a>, bấm <b>Extend Access Token</b> để lấy token dài hạn.</li><li>Dán token dài hạn vào ô trên rồi bấm Lưu & kiểm tra. Tool tự đổi sang token của từng trang, bạn tick trang muốn đăng. Bạn tự dán, không gửi cho ai.</li><li>Đăng thử một bài, rồi xem trang bằng máy chưa đăng nhập Facebook. Thấy bài là khách cũng thấy.</li></ol></details></section>`;
 }
 document.addEventListener('click',async ev=>{
   const b=ev.target.closest('[data-ax]');if(!b)return;const a=b.dataset.ax;
@@ -3066,12 +3093,15 @@ document.addEventListener('click',async ev=>{
     S.pcustom=chunkPosts('focus:','SẢN PHẨM ĐÁNG MUA HÔM NAY',L,'Nên đẩy');S.tab='post';render();scrollTo(0,0)}
   if(a==='lrnreset'){if(!confirm('Xoá toàn bộ những gì tool đã học về bạn?'))return;LRN={y:{},n:{},ev:0,rules:[],up:[]};lrnSave();render()}
   if(a==='rule'){const k=b.dataset.k,v=+b.dataset.v;ruleLearn(k,v);S.rule[k]=v;localStorage.setItem('pt_rule',JSON.stringify(S.rule));SCO.clear();render()}
-  if(a==='fbsave'){const pg=($('#fbpage')||{}).value.trim(),tk=($('#fbtok')||{}).value.trim();if(pg)FB.page=pg;if(tk)FB.token=tk;fbSave();if(fbOk())await fbTest();else toast('Cần nhập mã trang và token')}
-  if(a==='fbclear'){FB={};fbSave();render()}
+  if(a==='fbsave'){const tk=($('#fbtok')||{value:''}).value.trim();if(tk||fbPs().length)await fbTest(tk);else toast('Cần dán token trước')}
+  if(a==='fbdel'){const p=fbPs().find(x=>x.id===b.dataset.id);if(p&&confirm('Bỏ nối trang '+(p.name||p.id)+'? Token của trang này sẽ bị xoá khỏi máy.')){FB.pages=fbPs().filter(x=>x!==p);fbSave();render()}}
 });
 document.addEventListener('change',ev=>{
   const e=ev.target,d=e.dataset||{};
   if(d.bcf){const f=e.files[0];if(f)loadBC(f).catch(x=>toast('Không nạp được: '+x.message))}
+  if(d.fbpg){let p=fbPs().find(x=>x.id===d.fbpg);const f=(S.fbL||[]).find(x=>x.id===d.fbpg);
+    if(!p&&f&&e.checked){p={id:f.id,name:f.name,token:f.access_token,exp:f.exp};if(!FB.pages)FB.pages=[];FB.pages.push(p)}
+    if(p){p.on=e.checked;fbSave()}render()}
   if(d.axi){const k=d.axi,v=e.value;
     if(k==='tom')AUTO.tom=v==='1';if(k==='on')AUTO.on=e.checked;if(k==='wHot')AUTO.wHot=+v;if(k==='minScore')AUTO.minScore=+v/100;
     if(k==='pn'){S.pn=+v;localStorage.setItem('pt_pn',S.pn)}
@@ -3366,7 +3396,7 @@ function selBar(){
   let b=$('#selbar');if(!b){b=document.createElement('div');b.id='selbar';b.className='no-print';document.body.appendChild(b)}
   const n=S.wsel.size;if(!n||!['web','erp','watch'].includes(S.tab)){b.classList.remove('on');b.innerHTML='';return}
   const it=[...S.wsel].map(uByKey).filter(Boolean).map(toPost),e=it.filter(p=>p._src==='erp').length,w=n-e,hi=it.filter(p=>p._src==='erp'&&p._web&&p.sale>p._web).length;
-  b.innerHTML=`<div class="sbx"><div class="sbt"><b>Đã chọn ${n} món</b><span>${[e?e+' giá ERP':'',w?w+' giá web':'',hi?'⚠ '+hi+' món ERP đang cao hơn web':''].filter(Boolean).join(' · ')}</span></div><button class="btn gold" data-ax="wpost" ${S.wbusy?'disabled':''}>${S.wbusy?'Đang làm…':fbOk()?'🚀 Tạo ảnh & đăng ngay':'🖼 Tạo ảnh & bài đăng'}</button><button class="btn ghost" data-ax="wstar">★ Quan tâm</button><button class="btn ghost" data-ax="wclr">✕</button></div>`;b.classList.add('on');
+  b.innerHTML=`<div class="sbx"><div class="sbt"><b>Đã chọn ${n} món</b><span>${[e?e+' giá ERP':'',w?w+' giá web':'',hi?'⚠ '+hi+' món ERP đang cao hơn web':''].filter(Boolean).join(' · ')}</span></div><button class="btn gold" data-ax="wpost" ${S.wbusy?'disabled':''}>${S.wbusy?'Đang làm…':fbOk()?'🚀 Tạo ảnh & đăng ngay'+(fbOn().length>1?' ('+fbOn().length+' trang)':''):'🖼 Tạo ảnh & bài đăng'}</button><button class="btn ghost" data-ax="wstar">★ Quan tâm</button><button class="btn ghost" data-ax="wclr">✕</button></div>`;b.classList.add('on');
 }
 function toPost(u){
   const ok=u.e&&u.e.sale>0&&dayAge(erpDay(u.e))<=1,wb=u.ws.length?u.ws[0].w:null,use=ok||!wb,sale=use?u.e.sale:wb.p,list=Math.max(use?u.e.list:wb.l,sale);
@@ -3376,29 +3406,32 @@ function wPosts(items){
   const g=[...new Set(items.map(p=>p._g))],hs=[...new Set(items.map(p=>p.hang).filter(Boolean))],t=g.length===1?'GIÁ TỐT: '+g[0].toUpperCase():hs.length===1&&items.every(p=>p.hang)?hs[0].toUpperCase()+' GIÁ TỐT':'GIÁ TỐT HÔM NAY';
   const P=chunkPosts('w:'+Date.now()+':',t,items,'Đã chọn'),day=items.map(p=>p._day).filter(Boolean).sort()[0];P.forEach(x=>x.day=day);return P;
 }
-async function fbNow(P){
-  const url=p=>AUTO.fbBase+'/'+encodeURIComponent(FB.page)+p,send=async(p,o)=>{const fd=new FormData();for(const k in o)o[k]instanceof Blob?fd.append(k,o[k],'post.png'):fd.append(k,o[k]);fd.append('access_token',FB.token);const j=await(await fetch(url(p),{method:'POST',body:fd})).json();if(j.error)throw new Error(j.error.message);return j};
+async function fbNow(P,pg){
+  const url=p=>AUTO.fbBase+'/'+encodeURIComponent(pg.id)+p,send=async(p,o)=>{const fd=new FormData();for(const k in o)o[k]instanceof Blob?fd.append(k,o[k],'post.png'):fd.append(k,o[k]);fd.append('access_token',pg.token);const j=await(await fetch(url(p),{method:'POST',body:fd})).json();if(j.error)throw new Error(j.error.message);return j};
   if(P.length===1){const j=await send('/photos',{source:await toBlob(P[0]),caption:postText(P[0]),published:'true'});return j.post_id||j.id}
   const ids=[];for(const x of P)ids.push((await send('/photos',{source:await toBlob(x),published:'false'})).id);
   const o={message:postText({...P[0],items:P.flatMap(x=>x.items)})};ids.forEach((id,i)=>o[`attached_media[${i}]`]=JSON.stringify({media_fbid:id}));return(await send('/feed',o)).id;
 }
 async function wPost(){
   if(S.wbusy)return;const it=[...S.wsel].map(uByKey).filter(Boolean).map(toPost);if(!it.length)return;
-  const sig='now|'+it.map(p=>p.code+p.sale).sort().join(',');if(fbOk()&&SENT[sig]&&Date.now()-SENT[sig].at<36e5)return toast('Bài này vừa đăng trong vòng 1 giờ, tool không đăng lại');
-  S.wbusy=true;selBar();let msg='',id='';
+  const sig='now|'+it.map(p=>p.code+p.sale).sort().join(',');if(SENT[sig]&&Date.now()-SENT[sig].at>=36e5)delete SENT[sig];
+  const TR=fbOn(),con=TR.filter(p=>!daDang(sig,p.id));if(TR.length&&!con.length)return toast('Bài này vừa đăng trong vòng 1 giờ, tool không đăng lại');
+  S.wbusy=true;selBar();let msg='';const ids=[],hong=[];
   try{
     await shotLoad(it);const P=S._wp=wPosts(it);learnItems(it,1);
-    if(fbOk()){try{id=await fbNow(P);SENT[sig]={id,at:Date.now(),codes:it.map(p=>p.code)};sentSave();msg='✅ Đã đăng lên '+(FB.name||'trang Facebook')}catch(e){msg='⚠️ Chưa đăng được: '+e.message+'. Ảnh và nội dung vẫn giữ ở dưới.'}}
-    postDlg(P,msg,id);if(id)S.wsel.clear();
+    for(const p of con){try{const id=await fbNow(P,p);ghiDang(sig,p.id,id,it.map(q=>q.code));ids.push({id,name:p.name||'trang Facebook'})}catch(e){hong.push((TR.length>1?p.name+': ':'')+e.message)}}
+    if(ids.length)msg='✅ Đã đăng lên '+ids.map(x=>x.name).join(' · ')+(hong.length?'. ':'');
+    if(hong.length)msg+='⚠️ Chưa đăng được: '+hong.join('; ')+(ids.length?'. Bấm đăng lại thì tool chỉ đăng trang còn thiếu.':'. Ảnh và nội dung vẫn giữ ở dưới.');
+    postDlg(P,msg,ids);if(ids.length&&!hong.length)S.wsel.clear();
   }catch(e){console.error(e);toast('Lỗi: '+e.message)}
-  finally{S.wbusy=false;if(id)render(true);else selBar()}
+  finally{S.wbusy=false;if(ids.length)render(true);else selBar()}
 }
 const wText=P=>postText({...P[0],items:P.flatMap(x=>x.items)});
-function postDlg(P,msg,id){
-  const d=$('#pdlg'),mg=isMgr();
-  d.innerHTML=`<div class="row" style="justify-content:space-between"><h3 style="margin:0">Bài đăng ${P.flatMap(x=>x.items).length} món</h3><button class="btn ghost sm" data-a="closep">✕</button></div>${msg?`<div class="note ${id?'i':''}" style="margin-top:10px">${esc(msg)}${id?` · <a href="https://www.facebook.com/${encodeURIComponent(id)}" target="_blank" rel="noopener noreferrer">Xem bài</a>`:''}</div>`:''}
+function postDlg(P,msg,ids){
+  const d=$('#pdlg'),mg=isMgr(),L=ids||[];
+  d.innerHTML=`<div class="row" style="justify-content:space-between"><h3 style="margin:0">Bài đăng ${P.flatMap(x=>x.items).length} món</h3><button class="btn ghost sm" data-a="closep">✕</button></div>${msg?`<div class="note ${L.length?'i':''}" style="margin-top:10px">${esc(msg)}${L.map(x=>` · <a href="https://www.facebook.com/${encodeURIComponent(x.id)}" target="_blank" rel="noopener noreferrer">Xem bài${L.length>1?' ở '+esc(x.name):''}</a>`).join('')}</div>`:''}
   <div class="row" style="margin:12px 0"><button class="btn" data-ax="wshare">📤 Chia sẻ</button><button class="btn ghost" data-ax="wdl">⬇ Tải ảnh</button><button class="btn ghost" data-ax="wcopy">📋 Chép nội dung</button>${mg?'<button class="btn ghost" data-ax="wedit">✎ Sửa ở tab Bài đăng</button>':''}</div>
-  ${!id&&!fbOk()&&mg?'<p class="muc" style="margin:0 0 10px">Chưa nối Facebook nên tool chưa tự đăng. Nối một lần ở cuối tab 🚀 Tự động, sau đó nút này đăng thẳng lên trang.</p>':''}
+  ${!L.length&&!fbOk()&&mg?'<p class="muc" style="margin:0 0 10px">Chưa nối Facebook nên tool chưa tự đăng. Nối một lần ở cuối tab 🚀 Tự động, sau đó nút này đăng thẳng lên trang.</p>':''}
   <div style="display:flex;gap:14px;flex-wrap:wrap">${P.map(x=>`<img src="${postPng(x).toDataURL('image/png')}" style="width:240px;max-width:100%;border-radius:10px;align-self:flex-start">`).join('')}<pre style="flex:1;min-width:240px;white-space:pre-wrap;font:inherit;margin:0">${esc(wText(P))}</pre></div>`;
   if(!d.open)d.showModal();
 }
