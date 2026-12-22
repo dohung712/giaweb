@@ -2871,12 +2871,12 @@ const WCOLS=()=>[
 ];
 const WMODES=[['all','Tất cả'],['cheaper','🟢 Mình rẻ hơn web'],['pricier','🔴 Mình đắt hơn web'],['wdown','⬇ Web vừa giảm'],['wup','⬆ Web vừa tăng'],['hot','🔥 Web bán chạy'],['only','🆕 Chỉ web có']];
 function vWeb(){
-  let h=head('🌐 Giá web','So giá của mình với thegioididong.com và dienmayxanh.com · lấy tự động lúc 6h30 mỗi sáng, lưu lại để xem biến động');
+  let h=head('🌐 Giá web','So giá của mình với thegioididong.com và dienmayxanh.com · lưu lại từng ngày để xem biến động');
   const info=['tgdd','dmx'].map(s=>WEB[s]?`${WSITE[s]}: <b>${dmy(WEB[s].date)}</b> · ${fmt(WEB[s].items.length)} SP`:`${WSITE[s]}: chưa có`).join(' &nbsp;|&nbsp; ');
   const nh=Object.keys(WEBH).length;
   h+=`<section class="card no-print"><div class="sec-h"><h2>Dữ liệu</h2></div><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">${info} &nbsp;|&nbsp; <span class="muc">lịch sử ${nh} ngày</span><button class="btn sm" data-ax="webget">🔄 Cập nhật ngay</button><label class="btn ghost sm">📥 Nạp file tgdd.json / dmx.json<input type="file" accept=".json" multiple data-wf="file" hidden></label></div>
   ${S.wmsg?`<p class="muc" style="margin:8px 0 0">${esc(S.wmsg)}</p>`:''}
-  <details style="margin-top:8px"><summary class="muc">Địa chỉ lấy dữ liệu</summary><div style="margin-top:6px"><input data-wf="url" value="${esc(AUTO.webUrl||'')}" style="width:100%;max-width:640px"><p class="muc" style="margin:6px 0 0">Thư mục data của kho giaweb trên GitHub. Mỗi ngày 6h30 GitHub tự quét và lưu vào đó, không cần bật máy.</p></div></details></section>`;
+  <details style="margin-top:8px"><summary class="muc">Địa chỉ lấy dữ liệu</summary><div style="margin-top:6px"><input data-wf="url" value="${esc(AUTO.webUrl||'')}" style="width:100%;max-width:640px"><p class="muc" style="margin:6px 0 0">Thư mục data của kho giaweb trên GitHub. Dữ liệu mới khi bộ quét scrape.py chạy trên máy ở Việt Nam và được đưa lên đó.</p></div></details></section>`;
   if(!WEB.tgdd&&!WEB.dmx)return h+empty('Chưa có dữ liệu giá web','Bấm "Cập nhật ngay" (cần đã đưa kho giaweb lên GitHub) hoặc nạp file tgdd.json, dmx.json.');
   const all=webRows(),ERPG=new Set(allP().map(p=>String(p.code).slice(3,7))),W=S.web,hangs=[...new Set(all.map(r=>r.hang).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'vi')),gs=[...new Set(all.map(r=>r.nhom).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'vi'));
   const base=all.filter(r=>(!W.site||r.site===W.site)&&(!W.hang||r.hang===W.hang)&&(!W.g||r.nhom===W.g)&&(!W.min||r.wp>=W.min)&&(!W.max||r.wp<=W.max)&&(!W.inst||r.w.ok));
