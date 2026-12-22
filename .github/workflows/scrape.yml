@@ -1,9 +1,8 @@
 name: Quet gia web
 
 on:
-  schedule:
-    - cron: '30 23 * * *'   # 6h30 sang gio Viet Nam (UTC+7)
-    - cron: '45 0 * * *'    # du phong 7h45: chi chay neu 6h30 bi bo lo
+  # Khong dat lich: hai trang web khong tra loi may chu GitHub (thu 22/12/2026, het gio ket noi).
+  # Quet bang may o Viet Nam roi dua thu muc data len day.
   workflow_dispatch: {}
 
 permissions:
