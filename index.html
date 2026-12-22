@@ -1208,6 +1208,8 @@ function postPlan(date){
     const bai=(L2,nt)=>({...customPost('my:'+n,n.toUpperCase(),L2,L.time+' · '+n),time:L.time,date,nt,bo});
     return tach?['apple','dd','dm'].map(k=>[k,its.filter(p=>nhomTrang(p)===k)]).filter(x=>x[1].length).map(([k,L2])=>({...bai(L2,k),tach:1})):[bai(its,nhomChinh(its))]})).sort((a,b)=>a.time.localeCompare(b.time));
 }
+/* Danh sách tự hẹn giờ mà chưa món nào có ảnh đúng thì không thành bài: nói rõ để người dùng thêm ảnh */
+const dsThieuAnh=()=>{const D=Object.entries(WL.my).filter(([,L])=>L.time);if(!D.length)return[];const M=new Map(monKH(giaKH()).map(p=>[p.code,p]));return D.filter(([,L])=>{const co=L.codes.map(c=>M.get(c)).filter(p=>p&&p.sale>0&&stockOk(p,1));return co.length>0&&!co.some(hinhBai)}).map(([n,L])=>[L.time,n])};
 const dcBai=lh=>`TOPZONE – THẾ GIỚI DI ĐỘNG\n📍 ${bold(351)} Nguyễn Hữu Thọ, P. Hòa Cường, Đà Nẵng (ngã tư Phan Đăng Lưu)\n${lh?`☎️ ${lh.ten}: ${bold(lh.dt)}`:`☎️ Hùng: ${bold('0935 55 77 38')}\n☎️ Dinh: ${bold('0909 936 989')}`}\n⏰ ${bold('8h00 – 22h00')} mỗi ngày`;
 function postText(x){
   const c=PCAT[x.cat],mx=Math.max(...x.items.map(p=>p.disc)),pc=Math.max(...x.items.map(p=>p.dpct));
@@ -1398,7 +1400,7 @@ function anhTT(W,H,o){
   return cv;
 }
 /* --- Nối với dữ liệu của tool --- */
-/* Ảnh sản phẩm: chỉ dùng ảnh của đúng món. Lấy theo đúng mã trên web; mã không có ảnh thì lấy món cùng dòng máy, cùng màu, chỉ khác dung lượng.
+/* Ảnh sản phẩm: chỉ dùng ảnh của đúng món. Lấy theo đúng mã trên web; mã không có ảnh thì lấy món cùng dòng máy, cùng bản, cùng màu, chỉ khác dung lượng.
    Không có nữa thì để trống. Tên file ảnh trên web thường có màu nên dùng để loại ảnh khác màu */
 const MAUL=[['den','đen','black','midnight'],['trang','trắng','white','starlight'],['xanh','xanh','teal'],['xanh:d','','blue','navy','ultramarine'],['xanh:l','','green','mint','sage'],['hong','hồng','pink'],['tim','tím','purple','lavender','violet'],['vang','vàng','gold','yellow'],['xam','xám','grey','gray'],['bac','bạc','silver'],['cam','cam','orange'],['do','đỏ','red'],['titan','titan','titanium','natural','desert'],['be','be'],['kem','kem'],['nau','nâu','brown']],MAUT={},MAUS={};
 for(const[k,v,...a]of MAUL){if(v)MAUT[v]=k;if(!k.includes(':'))MAUS[k]=k;for(const x of a)MAUT[x]=MAUS[x]=k}
@@ -1413,18 +1415,21 @@ function mauCua(s,tep){
 const mauHop=(A,B)=>[...A].some(a=>[...B].some(b=>a===b||a.split(':')[0]===b.split(':')[0]&&(!a.includes(':')||!b.includes(':')))),mauBang=(A,B)=>A.size===B.size&&[...A].every(a=>mauHop(new Set([a]),B)),mauNghich=(A,B)=>A.size>0&&B.size>0&&!mauHop(A,B)&&!MAUG.some(G=>G.some(x=>A.has(x))&&G.some(x=>B.has(x)));
 const tepAnh=im=>String(im||'').split('?')[0].split('/').pop();
 /* Tên dòng máy, bỏ hãng, dung lượng, màu: để nhận ra hai món chỉ khác dung lượng */
-const khoaDong=ten=>[...new Set(words(norm(ten).replace(/\d+\s*(?:gb|g)?\s*[+\/]\s*\d+\s*(?:gb|tb)|\d+\s*(?:gb|tb)\b/g,' ')).filter(w=>!MAUS[w]&&!/^(samsung|xiaomi|apple|dien|thoai|may|tinh|bang|duong|la|nhat|dam)$/.test(w)))].sort().join(' ');
+const DLG=/\b\d{1,3}\s?(?:gb|g)?(?:\s?\/\s?|[+-])(?:32|64|128|256|512|1024|[1248]\s?tb?)\s?(?:gb|g)?\b|\b(?:64|128|256|512|1024)\s?(?:gb|g)?\b|\b[12]t\b|\b\d+\s?(?:gb|tb)\b/g;
+const khoaDong=ten=>words(norm(ten).replace(DLG,' ')).filter(w=>!MAUS[w]&&!/^(samsung|xiaomi|apple|dien|thoai|may|tinh|bang|duong|la|nhat|dam)$/.test(w)).sort().join(' ');
 let AMC={m:null};
 function anhMa(p){
   if(AMC.m!==WEBC){const T=new Map(),D=new Map();AMC={m:WEBC,D,ten:new Set(),ma:new Set(),c:new Map()};
     for(const s of['tz','tgdd','dmx'])for(const w of WEB[s]&&WEB[s].items||[]){if(!w.im)continue;const a=T.get(w.im);if(!a)T.set(w.im,w);else if(a.c!==w.c){AMC.ma.add(w.im);if(a.n!==w.n)AMC.ten.add(w.im)}
-      const ap=dongMay(w.n);if(ap||/dien thoai|may tinh bang|smartphone|tablet/.test(norm(w.g||'')))for(const k of new Set([ap&&!ap.startsWith('watch')?'ap:'+ap:'',khoaDong(w.n)]))if(k)D.set(k,[...(D.get(k)||[]),{s,w}])}}
+      const g=norm(w.g||''),ap=dongKy(w.n),k=ap?(!ap.startsWith('watch')&&/dien thoai|may tinh|laptop|tai nghe/.test(g)?'ap:'+ap:''):/dien thoai|may tinh bang|smartphone|tablet/.test(g)?khoaDong(w.n):'';if(k)D.set(k,[...(D.get(k)||[]),{s,w}])}}
   const ten=p.name0||p.name,k=p.code+'|'+ten;let R=AMC.c.get(k);if(R)return R;
   const M=[ten,p.name].map(x=>mauCua(x)).find(x=>x.size)||new Set(),seo=z=>/timerseo/.test(z.w.im)?1:0,xep=L=>L.sort((a,b)=>seo(a)-seo(b)),L=WEBC.get(p.code)||[];
   /* nhiều model dùng chung một ảnh, hoặc màu trên ảnh trái với màu trong tên thì bỏ */
   R=xep(['tz','tgdd','dmx'].flatMap(s=>L.filter(z=>z.s===s&&z.w.im&&!AMC.ten.has(z.w.im)&&!(M.size&&(()=>{const c=mauCua(tepAnh(z.w.im),1);return c.size?mauNghich(M,c):AMC.ma.has(z.w.im)})()))));
-  if(!R.length){const a=dongMay(ten)||dongMay(tenDep(p)),C=[...(AMC.D.get(khoaDong(ten))||[]),...(a&&AMC.D.get('ap:'+a)||[])];
-    R=xep(C.filter(z=>{if(AMC.ten.has(z.w.im))return false;if(!M.size)return!mauCua(z.w.n).size;const c=mauCua(tepAnh(z.w.im),1);return mauBang(M,c.size?c:mauCua(z.w.n))}))}
+  if(!R.length){const a=dongKy(ten)||dongKy(tenDep(p)),C=AMC.D.get(a?'ap:'+a:khoaDong(ten))||[];
+    const mz=z=>{const c=mauCua(tepAnh(z.w.im),1);return c.size?c:mauCua(z.w.n)},X=new Set(C.flatMap(z=>[...mz(z)]).filter(x=>x.startsWith('xanh:')));
+    /* một bên chỉ ghi "xanh", bên kia ghi rõ xanh lá hay xanh dương: chỉ nhận khi dòng máy đó chỉ có một sắc xanh */
+    R=xep(C.filter(z=>{if(AMC.ten.has(z.w.im))return false;if(!M.size)return!mauCua(z.w.n).size;const c=mz(z);return mauBang(M,c)&&([...M].every(a=>!a.startsWith('xanh')||c.has(a))||(X.size<2&&[...X].every(x=>M.has(x)||c.has(x))))}))}
   if(!R.length&&!L.length&&p._src==='web'&&p._im)R=[{s:'',w:{im:p._im,n:p.name}}];
   AMC.c.set(k,R);return R;
 }
@@ -1460,7 +1465,7 @@ function vPost(){
   let h=head('📝 Bài đăng','Ngày thường 5 bài, thứ Sáu đến Chủ nhật 7 bài'+(fbNh()?', chia theo nhóm hàng của từng trang':'')+(RL.n?' · thêm '+RL.n+' reel mỗi trang':'')+' · chỉ chọn món đang giảm và còn hàng');
   h+=`<div class="row no-print" style="gap:8px;flex-wrap:wrap;margin-bottom:12px"><span>Ngày đăng</span><input type="date" data-pd="1" value="${d}" style="width:auto"><button class="btn" data-a="postsave">${S.pcustom?"💾 Lưu tất cả ảnh đang xem":"💾 Lưu cả ngày (ảnh + nội dung)"}</button></div>`;
   const G=giaKH();if(G==='web')h+='<div class="note">Hôm nay chưa có file giá ERP nên bài dùng giá web ngày '+dmy(todayISO())+'.</div>';if(G==='cu')h+='<div class="note">Giá đang có là của ngày '+dmy(S.day)+'. Bạn xem được, còn tool sẽ không tự hẹn bài bằng giá cũ.</div>';
-  h+=chuaNoi();if(!ST.ready)h+='<div class="note">'+(tonSrc()?'Tồn theo '+(tonSrc()==='web'?'web':'file Dropbox')+' '+dmy(tonDay())+': đã bỏ món cả Đà Nẵng hết hàng.':'Chưa nạp tồn kho nên chưa loại được SP hết hàng.')+'</div>';
+  h+=chuaNoi();if(!S.pcustom)for(const[g,n]of dsThieuAnh())h+='<div class="note">Danh sách "'+esc(n)+'" lúc '+g+' chưa có món nào có ảnh đúng nên chưa thành bài. Bấm 🖼 Tạo ảnh ở danh sách đó để thêm ảnh cho từng món.</div>';if(!ST.ready)h+='<div class="note">'+(tonSrc()?'Tồn theo '+(tonSrc()==='web'?'web':'file Dropbox')+' '+dmy(tonDay())+': đã bỏ món cả Đà Nẵng hết hàng.':'Chưa nạp tồn kho nên chưa loại được SP hết hàng.')+'</div>';
   anhSau(P.flatMap(x=>x.items).filter(p=>!laAp(p)));return h+vAnh()+foldAll()+(P.length?P.map((x,i)=>`<section class="card"><div class="sec-h"><h2>${x.label?esc(x.label):x.time+" · "+PCAT[x.cat][0]}${denTrang(x)}</h2><div class="row"><button class="btn ghost sm" data-a="postcopy" data-k="${i}">📋 Chép nội dung</button><button class="btn ghost sm" data-a="postimg" data-k="${i}">🖼 Tải ảnh</button></div></div>${postChips(x)}<div style="display:flex;gap:14px;flex-wrap:wrap">${anhHtml([x])}<pre style="flex:1;min-width:260px;white-space:pre-wrap;font:inherit;margin:0">${esc(postText(x))}</pre></div></section>`).join(''):empty('Không đủ sản phẩm','Mỗi bài cần ít nhất 3 món đang giảm, còn hàng và có ảnh đúng.'));
 }
 const postName=x=>(x.date+' '+(x.label||x.time.replace(':','h')+' '+x.cat)+(x.trang?' '+x.trang:x.tach?' '+x.nt:'')).replace(/[\\/:*?"<>|]+/g,'-');
@@ -1480,17 +1485,27 @@ try{PIMG=JSON.parse(localStorage.getItem('pt_img')||'{}')}catch(e){}
 const imgLoad=(k,src)=>new Promise(r=>{const i=new Image();i.onload=()=>{PIMGEL[k]=i;r()};i.onerror=()=>r();i.src=src});
 Object.entries(PIMG).forEach(([k,v])=>imgLoad(k,v));
 const words=s=>norm(s).split(/[^a-z0-9+]+/).filter(Boolean);
-/* Nhãn ảnh phải ghi đủ số đời máy và bản (Pro, Max, 5G...) có trong tên món */
-const khopSo=(nhan,ten)=>{const w=new Set(words(tenGon(nhan)));return words(tenGon(ten).replace(/\d+\s*(?:gb|g)?\s*[+\/]\s*\d+\s*(?:gb|tb)/g,' ')).every(x=>w.has(x)||!(/\d/.test(x)&&!/^\d+(gb|tb|mah|w|hz|mm|kg|hp|mp|v|inch)$/.test(x)||/^(pro|max|plus|mini|air|ultra|se|lite|fe|fold|flip|duo|neo)$/.test(x)))};
+/* Nhãn ảnh phải ghi đủ số đời máy và bản (Pro, Max, Classic, 5G...) có trong tên món. Tên món không có số đời máy thì phải ghi đủ công suất và các chữ riêng của món đó */
+const BANM=/^(?:[a-z]|pro|max|plus|mini|air|ultra|se|lite|fe|fold|flip|duo|neo|classic|edge|active|lte|cellular|turbo|power|prime|play|gt|slim|nano|proled|core|combo|creator|kit|studio|elite|sport|go|open|magsafe)\+?$/;
+let TUH={m:null};
+function tuHiem(x){if(TUH.m!==WEBC){TUH={m:WEBC,c:new Map()};for(const L of WEBC.values())for(const t of new Set(words(L[0].w.n)))TUH.c.set(t,(TUH.c.get(t)||0)+1)}return WEBC.size>500&&(TUH.c.get(x)||0)<40}
+const khopSo=(nhan,ten)=>{
+  const bo=s=>words(tenGon(s).replace(DLG,' ')),w=new Set(bo(nhan)),n=bo(ten),so=n.filter(x=>/\d/.test(x)&&!/^\d+(?:mm|inch)$/.test(x)),may=so.filter(x=>!/^\d+(?:mah|w|hz|kg|hp|mp|v)$/.test(x));
+  return(may.length?may:so).every(x=>w.has(x))&&n.every(x=>w.has(x)||(!BANM.test(x)&&(may.length>0||MAUS[x]||!tuHiem(x))));
+};
+/* Nhãn k có đúng là của món p: đủ đời máy, đúng bản, và khi tên món ghi màu thì nhãn cũng phải ghi màu */
+const tenP=p=>[...new Set([p.name0||p.name,p.name,tenDep(p)])].map(x=>[x,' '+words(x).join(' ')+' ']);
+const nhanKhop=(k,p,T)=>{const w=words(k);return w.length>0&&T.some(([x,n])=>w.every(t=>n.includes(' '+t+' '))&&khopSo(k,x)&&(d=>!d||khopKy(k,d))(dongKy(x)))&&(mauCua(k).size>0||mauCua(k,1).size>0||!mauCua(tenDep(p)).size)};
 function photoOf(p){
   if(typeof p==='string')p={name:p};if(p.code&&PIMGEL[p.code])return PIMGEL[p.code];let best=null,len=0;const T=[];
-  for(const k in PIMGEL){if(/^\d{9,}$/.test(k)||k.length<=len)continue;if(!T.length)for(const x of new Set([p.name0||p.name,p.name,tenDep(p)]))T.push([x,' '+words(x).join(' ')+' ']);const w=words(k);if(w.length&&T.some(([x,n])=>w.every(t=>n.includes(' '+t+' '))&&khopSo(k,x))){best=PIMGEL[k];len=k.length}}
+  for(const k in PIMGEL){if(/^\d{9,}$/.test(k)||k.length<=len)continue;if(!T.length)T.push(...tenP(p));if(nhanKhop(k,p,T)){best=PIMGEL[k];len=k.length}}
   return best;
 }
 async function addPhotos(files,ma){
-  let n=0;for(const f of files){const url=URL.createObjectURL(f);const im=new Image();im.src=url;try{await im.decode()}catch(e){URL.revokeObjectURL(url);continue}
+  let n=0;const moi=new Set();for(const f of files){const url=URL.createObjectURL(f);const im=new Image();im.src=url;try{await im.decode()}catch(e){URL.revokeObjectURL(url);continue}
     const s=Math.min(1,500/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);
-    const k=ma||f.name.replace(/\.[^.]+$/,'').trim(),d=c.toDataURL('image/webp',.85);PIMG[k]=d;await imgLoad(k,d);n++}
+    const k=ma||f.name.replace(/\.[^.]+$/,'').replace(/\s*\(\d+\)$/,'').trim(),d=c.toDataURL('image/webp',.85);PIMG[k]=d;await imgLoad(k,d);n++;if(!ma)moi.add(k)}
+  if(moi.size){const A=[...(S.day?allP():[]),...[...WEBC.values()].map(L=>({code:L[0].w.c,name:L[0].w.n}))].map(p=>[p,tenP(p)]),X=[...moi].filter(k=>!A.some(([p,T])=>p.code===k||nhanKhop(k,p,T)));S.pmsg=X.length?'Ảnh chưa khớp món nào nên chưa dùng: '+X.join(', ')+'. Hãy đặt lại tên file đủ tên máy, bản, màu, hoặc dùng mã sản phẩm rồi thêm lại.':''}
   let full=false;try{localStorage.setItem('pt_img',JSON.stringify(PIMG))}catch(e){full=true}
   toast('Đã nhận '+n+' ảnh'+(full?' (bộ nhớ đầy, chỉ giữ đến khi đóng tool)':''));if(ma)veLaiAnh();else render();
 }
@@ -3147,7 +3162,7 @@ async function autoRun0(manual){
     if(G==='cu')throw new Error('Giá mới nhất là ngày '+dmy(S.day)+', chưa có giá ERP hay giá web của hôm nay. Tool không hẹn bài bằng giá cũ.');
     sentDoc();const P=await keHoach(date),can=slotsOf(date).length,co=new Set(P.filter(x=>!x.cat.startsWith('my:')).map(x=>x.time)).size;
     log('Kế hoạch '+dmy(date)+': '+P.length+' bài, dùng giá '+(G==='erp'?'ERP':'web')+' hôm nay'+(S.smart!==false?' (chọn món thông minh)':''));
-    if(co<can)log('Mới đủ hàng có ảnh đúng cho '+co+'/'+can+' giờ đăng');for(const x of P)if(x.bo&&x.bo.length)log(x.time+' · chưa có ảnh đúng nên bỏ: '+x.bo.join(', '));
+    if(co<can)log('Mới đủ hàng có ảnh đúng cho '+co+'/'+can+' giờ đăng');for(const x of P)if(x.bo&&x.bo.length)log(x.time+' · chưa có ảnh đúng nên bỏ: '+x.bo.join(', '));for(const[g,n]of dsThieuAnh())log(g+' · danh sách "'+n+'" chưa có món nào có ảnh đúng nên chưa hẹn');
     if(!fbOk()){log('Chưa nối Facebook nên chưa hẹn được. Bấm "Lưu cả ngày" ở tab Bài đăng, hoặc nối Facebook bên dưới.');return KQ}
     const nhieu=fbNh(),TG=new Set(),gio=x=>new Date(date+'T'+x.time+':00').getTime(),som=()=>Date.now()+72e4,RP=reelNgay(date);
     const BAN=[...P.map(gio),...RP.map(r=>r.t),...NK.filter(r=>!r.loi&&isoL(r.t)===date).map(r=>r.t)].filter(t=>t>som());
@@ -3587,14 +3602,23 @@ function dongMay(ten){
   if(n.startsWith(' airpods '))return((n.match(/^ airpods (pro \d|max 2|max|\d) /)||[''])[0]).trim();
   const c=g(/^ (imac|mac mini|mac studio) /);return c?K(c,m):'';
 }
+/* Dòng máy kèm bản, để không lấy ảnh bản này cho bản kia: M5 khác M5 Pro, màn PROLED và Nano khác màn thường, 5G khác Wifi, AirPods chống ồn hay sạc không dây khác bản thường */
+function dongKy(ten){
+  const a=dongMay(ten),n=' '+norm(ten).replace(/[^a-z0-9]+/g,' ').trim()+' ',co=(r,s)=>r.test(n)?' '+s:'';
+  if(!a||(!a.startsWith('watch')&&/ (case|op|bao da|cover|folio|keyboard|mieng dan|cuong luc|silicone|wallet) /.test(n)))return'';
+  return a+(/^i?mac/.test(a)&&(n.match(/ m\d+( pro| max| ultra) /)||[])[1]||'')+co(/ proled /,'proled')+co(/ nano /,'nano')
+    +(a.startsWith('airpods')?co(/ (chong on|anc) /,'anc')+co(/ (sac khong day|skd) /,'skd')+co(/ (usb c|usbc|type c) /,'usbc')+co(/ lightning /,'lightning'):'')+(a.startsWith('ipad')?co(/ (5g|4g|lte|cellular) /,'5g'):'');
+}
+/* nhãn do người dùng ghi: không nói 5G hay Wifi thì dùng cho cả hai */
+const khopKy=(nhan,d)=>{const a=dongKy(nhan);return!!a&&(a===d||a+' 5g'===d)};
 function gocWeb(p){
   const R=anhMa(p),U=[...new Set(R.map(z=>urlDay(z.w.im)))].slice(0,3),z=R.find(z=>z.s)||(WEBC.get(p.code)||[])[0];
   return U.length?{urls:U,web:z?wlink(z.s,z.w):''}:null;
 }
 /* Ảnh trong kho hợp món nào: đủ mọi chữ trong tên, đúng loại hàng, không lấy ảnh bản Pro cho bản Pro Max */
 function khopAnh(nhan,ten){
-  const n=words(tenGon(ten)),N=new Set(n),d=dongMay(ten);if(!n.length)return false;const V=/^(macbook|imac|mac)$/.test(n[0])?['air','pro','neo','mini','studio']:['max','plus','mini','air','pro','duo','neo','ultra','se','max2'];
-  return String(nhan||'').split(/[,;]/).some(k=>{const w=words(tenGon(k));return w.length>0&&w[0]===n[0]&&w.every(t=>N.has(t))&&!V.some(v=>N.has(v)&&!w.includes(v))&&(d?dongMay(k)===d:khopSo(k,ten))});
+  const n=words(tenGon(ten)),N=new Set(n),d=dongKy(ten);if(!n.length)return false;const V=/^(macbook|imac|mac)$/.test(n[0])?['air','pro','neo','mini','studio']:['max','plus','mini','air','pro','duo','neo','ultra','se','max2'];
+  return String(nhan||'').split(/[,;]/).some(k=>{const w=words(tenGon(k));return w.length>0&&w[0]===n[0]&&w.every(t=>N.has(t))&&!V.some(v=>N.has(v)&&!w.includes(v))&&(d?khopKy(k,d):khopSo(k,ten))});
 }
 const agCua=p=>AG.filter(a=>a.ten&&(khopAnh(a.ten,tenDep(p))||khopAnh(a.ten,p.name)));
 function anhGoc(items){
@@ -3702,7 +3726,7 @@ function vAnh(){
   <p class="muc" style="margin:6px 0 0">Chỉ ghi 0% cho món mà file giá ERP có dòng trả chậm 0%. Món nào ERP ghi giá trả chậm riêng thì tính theo giá đó.</p>
   <h4 style="margin:18px 0 0">👤 Người tư vấn</h4>${NV.map(v=>`<div style="${hang}">${v.anh?`<img src="${v.anh}" alt="" style="width:52px;height:52px;border-radius:50%;object-fit:cover;object-position:50% 20%">`:'<span style="width:52px;height:52px;border-radius:50%;border:1px dashed var(--line);display:inline-flex;align-items:center;justify-content:center">👤</span>'}<input data-nvt="${esc(v.id)}" value="${esc(v.ten)}" placeholder="Tên" style="${oN}width:110px"><input data-nvd="${esc(v.id)}" value="${esc(v.dt)}" placeholder="Số điện thoại" style="${oN}width:145px"><label class="btn ghost sm">📷 ${v.anh?'Đổi ảnh':'Thêm ảnh'}<input type="file" accept="image/*" data-nva="${esc(v.id)}" hidden></label><button class="btn ghost sm" data-ax="nvdel" data-id="${esc(v.id)}">✕</button></div>`).join('')}
   <div style="${hang}"><button class="btn ghost sm" data-ax="nvadd">➕ Thêm người</button><span class="muc">Mỗi ảnh hiện hai người, có hơn hai người thì đổi lần lượt. Ảnh chỉ lưu trên máy này.</span></div>
-  <h4 style="margin:18px 0 0">🍎 Ảnh gốc từ page TopZone</h4><p class="muc" style="margin:6px 0 0">Món nào có ảnh ở đây thì dùng ảnh này trước, chưa có thì tool tự lấy ảnh gốc trên topzone.vn, đúng dòng máy và đúng màu. Ghi đủ đời máy, ví dụ iPad Air 11 M4, MacBook Air 13 M4. Facebook không cho tool tự đọc page khác, nên bạn lưu ảnh từ page rồi thêm vào, hoặc chép ảnh rồi bấm Ctrl+V tại đây. Nên bỏ qua ảnh có ghi khuyến mãi hay ngày hết hạn.</p>
+  <h4 style="margin:18px 0 0">🍎 Ảnh gốc từ page TopZone</h4><p class="muc" style="margin:6px 0 0">Món nào có ảnh ở đây thì dùng ảnh này trước, chưa có thì tool tự lấy ảnh gốc trên topzone.vn, đúng dòng máy và đúng màu. Ghi đủ đời máy và bản, ví dụ iPad Air 11 M4, MacBook Pro 14 M5 Pro. Facebook không cho tool tự đọc page khác, nên bạn lưu ảnh từ page rồi thêm vào, hoặc chép ảnh rồi bấm Ctrl+V tại đây. Nên bỏ qua ảnh có ghi khuyến mãi hay ngày hết hạn.</p>
   <div style="${hang}"><a class="btn ghost sm" href="https://www.facebook.com/topzone.vn" target="_blank" rel="noopener noreferrer">Mở page TopZone ↗</a><label class="btn sm">➕ Thêm ảnh gốc<input type="file" accept="image/*" multiple data-agf="1" hidden></label><span class="muc">${AG.length} ảnh</span></div>
   ${AG.length?`<datalist id="dsgoc">${goi.map(n=>`<option value="${esc(n)}">`).join('')}</datalist><div class="khoa" style="grid-template-columns:repeat(auto-fill,minmax(135px,1fr))">${AG.map(a=>{const m=a.ten?D.filter(n=>khopAnh(a.ten,n)).length:0;return`<div><img src="${a.u}" alt=""><input list="dsgoc" data-agt="${esc(a.id)}" value="${esc(a.ten)}" placeholder="Dùng cho: iPhone 18 Pro" style="${oN}width:100%;box-sizing:border-box;margin-top:6px"><div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px"><span class="muc" style="font-size:12px">${!a.ten?'⚠️ chưa ghi dùng cho món nào':m?'khớp '+m+' món':'⚠️ chưa khớp món nào'}</span><button class="btn ghost sm" data-ax="agdel" data-id="${esc(a.id)}">✕</button></div></div>`}).join('')}</div><p class="muc" style="margin:8px 0 0">Dùng cho nhiều dòng máy thì cách nhau bằng dấu phẩy, ví dụ: iPhone 18 Pro, iPhone 18 Pro Max.</p>`:''}`);
 }
