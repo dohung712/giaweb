@@ -1,0 +1,34 @@
+name: Quet gia web
+
+on:
+  schedule:
+    - cron: '30 23 * * *'   # 6h30 sang gio Viet Nam (UTC+7)
+    - cron: '45 0 * * *'    # du phong 7h45: chi chay neu 6h30 bi bo lo
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: quet-gia
+  cancel-in-progress: false
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Quet gia
+        run: python scrape.py
+        # Gia san pham la du lieu cong khai tren web, khong co so lieu nhan vien hay doanh thu.
+      - name: Luu ket qua
+        if: ${{ !cancelled() }}   # mot trang loi van luu trang con lai
+        run: |
+          git config user.name "giaweb-bot"
+          git config user.email "giaweb-bot@users.noreply.github.com"
+          git add data
+          if git diff --cached --quiet; then echo "Khong co thay doi"; else git commit -m "Gia web $(date -u +%F)" && git push; fi
