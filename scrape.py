@@ -77,11 +77,21 @@ def parse_sold(s):
     return int(re.sub(r'\D', '', num) or 0)
 
 
+def dang_ban(pps, luc=None):
+    """Muc gia web dang hien. Muc dau la gia thuong; cac muc sau la chuong trinh online theo khung gio.
+    Web hien muc chuong trinh dang chay (ke ca khi cao hon gia thuong), khong co thi hien gia thuong."""
+    luc = luc or datetime.datetime.now(VN).strftime('%Y-%m-%dT%H:%M:%S')
+    for x in pps[1:]:
+        if x.get('isCanBuy') and (x.get('startDate') or '') <= luc <= (x.get('endDate') or '9'):
+            return x
+    return pps[0]
+
+
 def compact(p, site):
     pps = [x for x in (p.get('productPrices') or []) if x.get('price')]
     if not pps or p.get('hiddenPrice'):
         return None
-    pp = pps[0]
+    pp = dang_ban(pps)
     promo = ''
     try:
         pr = pp.get('promotions') or {}
@@ -107,6 +117,8 @@ def compact(p, site):
         'sd': parse_sold(p.get('totalSold')), 'r': p.get('rate') or 0, 'rn': p.get('totalRate') or 0,
         'q': promo, 'e': end,
     }
+    if int(pps[0]['price']) != row['p']:
+        row['pt'] = int(pps[0]['price'])  # gia thuong, khi web dang hien gia online khac
     if im and row['p'] >= 500000:
         row['im'] = im
     return row
