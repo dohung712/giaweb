@@ -690,8 +690,8 @@ function vTgdd(){
   h+=`<section class="card"><div class="sec-h"><h2>Sản phẩm khớp mã <span class="sub">${rows.length} dòng</span></h2><div class="row no-print"><label style="cursor:pointer;font-size:13px"><input type="checkbox" data-a="tgg" ${GR?'checked':''}> Gộp các màu của cùng model</label><div class="seg">${seg.map(([k,l])=>`<button class="${F===k?'on':''}" data-a="tgf" data-k="${k}">${l}</button>`).join('')}</div></div></div>${tbar('tgdd')}${table('tgdd',cols,rows,{sort:'dp',dir:-1,title:'Doi chieu ERP - TGDD'})}</section>`;
   return h;
 }
-const TABS=[['ctl','🎛 Điều khiển'],['auto','🚀 Tự động'],['web','🌐 Giá web'],['erp','🏷 Giá ERP'],['agent','🤖 Agent kiểm tra'],['overview','📊 Tổng quan'],['watch','⭐ Theo dõi'],['saved','📌 Đã lưu'],['seg','🎯 Phân khúc giá'],['products','🗂 Sản phẩm'],['compare','⇄ So sánh'],['tgdd','🆚 Đối chiếu TGDĐ'],['history','📈 Lịch sử'],['trend','📈 Xu hướng'],['post','📝 Bài đăng'],['stock','📦 Tồn kho'],['pmh','🎁 PMH'],['poster','🖼 Tạo ảnh']];
-const NAVG=[{k:'ctl'},{k:'auto'},{k:'web'},{k:'erp'},{k:'agent'},{g:'Phân tích',i:'📊',t:['overview','seg','products','compare','tgdd','history','trend']},{k:'watch'},{k:'saved'},{g:'Kho & khuyến mãi',i:'📦',t:['stock','pmh']},{k:'poster'},{k:'post'}];
+const TABS=[['ctl','🎛 Điều khiển'],['auto','🚀 Tự động'],['kq','📊 Kết quả đăng'],['web','🌐 Giá web'],['erp','🏷 Giá ERP'],['agent','🤖 Agent kiểm tra'],['overview','📊 Tổng quan'],['watch','⭐ Theo dõi'],['saved','📌 Đã lưu'],['seg','🎯 Phân khúc giá'],['products','🗂 Sản phẩm'],['compare','⇄ So sánh'],['tgdd','🆚 Đối chiếu TGDĐ'],['history','📈 Lịch sử'],['trend','📈 Xu hướng'],['post','📝 Bài đăng'],['stock','📦 Tồn kho'],['pmh','🎁 PMH'],['poster','🖼 Tạo ảnh']];
+const NAVG=[{k:'ctl'},{k:'auto'},{k:'kq'},{k:'web'},{k:'erp'},{k:'agent'},{g:'Phân tích',i:'📊',t:['overview','seg','products','compare','tgdd','history','trend']},{k:'watch'},{k:'saved'},{g:'Kho & khuyến mãi',i:'📦',t:['stock','pmh']},{k:'poster'},{k:'post'}];
 S.menu='';const STAFF=['web','erp','watch','poster'];
 function renderNav(){
   const mg=isMgr();document.body.classList.toggle('staff',!mg);document.body.classList.toggle('noside',!mg||['web','erp'].includes(S.tab));
@@ -732,9 +732,9 @@ function renderMain(){
   if(!isMgr()&&!STAFF.includes(S.tab))S.tab='web';
   if(!S.snaps.length&&ONWEB&&S.tab==='watch'){m.innerHTML=head('⭐ Theo dõi','Các món bạn đã bấm ☆')+(watchWeb()||empty('Chưa theo dõi món nào','Vào 🌐 Giá web, bấm ☆ ở món bạn quan tâm.'));return}
   if(!S.snaps.length&&!isMgr()&&S.tab==='poster'){m.innerHTML=empty('Tạo ảnh từ giá siêu thị cần mã','Nhập mã ở thanh phía trên. Chưa có mã thì vào 🌐 Giá web, chạm vào ảnh các món rồi bấm Tạo ảnh & bài đăng.');return}
-  if(!S.snaps.length&&!['web','erp'].includes(S.tab)&&!(ST.ready&&S.tab==='stock')){m.innerHTML=`<div class="card empty"><h2>Bắt đầu: kéo thả file giá vào khung bên trái</h2><p>Dùng các file <b>Gia DT 13.12.xlsx</b>, <b>Gia LT 13.12.xlsx</b>… xuất từ ERP (mẫu 58; Tivi/Tủ lạnh mẫu 97, Gia dụng mẫu 81).<br><br>• Nạp <b>1 ngày</b> → phân tích giá trong ngày: giá tốt nhất, top giảm theo nhóm hàng.<br>• Nạp <b>2 ngày</b> → so sánh tăng/giảm, top thay đổi.<br>• Nạp thêm mỗi ngày → xem lịch sử giá từng sản phẩm.</p><p><button class="btn" data-a="pickfile">Chọn file .xlsx / sao lưu</button> <button class="btn ghost" data-a="pickdir">Chọn thư mục</button></p></div>`+(S.tab==='auto'?vAnh()+vFb():'');return}
+  if(!S.snaps.length&&!['web','erp','kq'].includes(S.tab)&&!(['auto','post'].includes(S.tab)&&giaKH())&&!(ST.ready&&S.tab==='stock')){m.innerHTML=`<div class="card empty"><h2>Bắt đầu: kéo thả file giá vào khung bên trái</h2><p>Dùng các file <b>Gia DT 13.12.xlsx</b>, <b>Gia LT 13.12.xlsx</b>… xuất từ ERP (mẫu 58; Tivi/Tủ lạnh mẫu 97, Gia dụng mẫu 81).<br><br>• Nạp <b>1 ngày</b> → phân tích giá trong ngày: giá tốt nhất, top giảm theo nhóm hàng.<br>• Nạp <b>2 ngày</b> → so sánh tăng/giảm, top thay đổi.<br>• Nạp thêm mỗi ngày → xem lịch sử giá từng sản phẩm.</p><p><button class="btn" data-a="pickfile">Chọn file .xlsx / sao lưu</button> <button class="btn ghost" data-a="pickdir">Chọn thư mục</button></p></div>`+(S.tab==='auto'?vAnh()+vFb():'');return}
   if(S.tab==='compare'&&!S.cmp)S.tab='overview';
-  const v={ctl:vCtl,agent:vAgent,overview:vOverview,watch:vWatch,saved:vSaved,seg:vSeg,products:vProducts,compare:vCompare,tgdd:vTgdd,history:vHistory,trend:vTrend,stock:vStock,pmh:vPmh,poster:vPoster,post:vPost,auto:vAuto,web:vWeb,erp:vErp}[S.tab]();
+  const v={ctl:vCtl,agent:vAgent,overview:vOverview,watch:vWatch,saved:vSaved,seg:vSeg,products:vProducts,compare:vCompare,tgdd:vTgdd,history:vHistory,trend:vTrend,stock:vStock,pmh:vPmh,poster:vPoster,post:vPost,auto:vAuto,web:vWeb,erp:vErp,kq:vKQ}[S.tab]();
   m.innerHTML=(['web','erp'].includes(S.tab)?'':(isMgr()?smartCard():'')+alertBanner())+v;Object.keys(TC).forEach(mountTable);
   if(S.tab==='poster')drawPosterNow();
   if(S.tab==='history')drawHistory();
@@ -746,7 +746,7 @@ function render(noSide){
   try{S._al=S.day?smartAlerts():[]}catch(e){console.error(e);S._al=[]}
   const bn=$('#bn');if(bn)bn.textContent=S._wc.length;
   document.title=(S._wc.length?`(${S._wc.length}) `:'')+'Phân tích giá – Topzone';
-  renderNav();if(!noSide)renderSide();renderMain();qbarRender();selBar();erpBar();
+  renderNav();if(!noSide)renderSide();renderMain();qbarRender();selBar();erpBar();tzBar();
 }
 try{if(localStorage.getItem('pt_sb')==='1')document.body.classList.add('sboff')}catch(e){}
 let gqT=0;
@@ -804,7 +804,7 @@ function qFacet(){
 }
 const PRC=[['2e6|0','Từ 2 triệu'],['2e6|5e6','2 – 5 triệu'],['5e6|10e6','5 – 10 triệu'],['10e6|20e6','10 – 20 triệu'],['20e6|0','Trên 20 triệu'],['0|2e6','Dưới 2 triệu'],['0|0','Mọi giá']];
 function qbarRender(){
-  const el=$('#qbar');if(!el)return;
+  const el=$('#qbar');if(!el)return;if(S.tab==='kq'){el.style.display='none';return}
   const web=S.tab==='web'||!S.day;if((web&&!WEB.tgdd&&!WEB.dmx)||(!S.day&&S.tab!=='web')){el.style.display='none';return}
   el.style.display='';try{localStorage.setItem('pt_fs',JSON.stringify(qfState()))}catch(_){}
   const q=$('#qq');if(q&&document.activeElement!==q)q.value=S.gq;
@@ -1118,50 +1118,82 @@ function nhomTrang(p){
   if(['TV','TL','GD'].includes(p.ng))return'dm';
   return DMK.has(nganhOf(g))||DMR.test(gn)?'dm':'dd';
 }
-const PCAT={apple:['Apple',p=>(p.hang==='Apple'||!p.hang)&&nhomTrang(p)==='apple','🍎','SĂN DEAL APPLE CHÍNH HÃNG','#iPhone #iPad #MacBook #AppleWatch #AirPods','apple'],
+const PCAT={apple:['Apple',p=>(!p.hang||/apple|^(iphone|ipad|macbook|imac|mac|airpods)\b/.test(norm(p.hang)))&&nhomTrang(p)==='apple','🍎','SĂN DEAL APPLE CHÍNH HÃNG','#iPhone #iPad #MacBook #AppleWatch #AirPods','apple'],
  phone:['Điện thoại',p=>p.ng==='DT'&&nhomTrang(p)==='dd','📱','ĐIỆN THOẠI XỊN, GIÁ MỀM','#Samsung #Xiaomi #OPPO #vivo','dd'],
  acc:['Phụ kiện · đồng hồ',p=>(p.ng==='PK'||p.ng==='WB')&&nhomTrang(p)==='dd','🎧','PHỤ KIỆN - ĐỒNG HỒ GIẢM SÂU','#PhuKien #DongHoThongMinh','dd'],
  lap:['Laptop · máy tính bảng',p=>(p.ng==='LT'||p.ng==='TB')&&nhomTrang(p)==='dd','💻','LAPTOP - MÁY TÍNH BẢNG GIÁ TỐT','#Laptop #Tablet','dd'],
  dm:['Điện máy · gia dụng',p=>nhomTrang(p)==='dm','🏠','ĐIỆN MÁY - GIA DỤNG GIÁ TỐT','#Tivi #TuLanh #MayGiat #MayLanh','dm']};
-/* Giờ đăng trong ngày. Có trang điện máy đang tick thì thêm giờ cho trang đó */
+/* Giờ đăng trong ngày, tính chung các trang: thứ Hai đến thứ Năm 5 bài, thứ Sáu đến Chủ nhật 7 bài. Bài 20h30 ngày thường xen kẽ Apple và laptop */
+const cuoiTuan=date=>[0,5,6].includes(new Date(date+'T00:00:00').getDay());
 function slotsOf(date){
-  const wd=new Date(date+'T00:00:00').getDay(),we=wd===5||wd===6||wd===0,dm=fbOn().some(p=>p.nhom==='dm');
-  return(we?[['09:00','apple'],['11:00','phone'],['14:00','acc'],['17:00','apple'],['20:00','lap']]:[['09:00','apple'],['13:00','phone'],['19:00','acc']])
-    .concat(!dm?[]:we?[['10:00','dm'],['16:00','dm']]:[['16:00','dm']]).sort((a,b)=>a[0].localeCompare(b[0]));
+  const wd=new Date(date+'T00:00:00').getDay(),dm=fbOn().some(p=>p.nhom==='dm');
+  return(cuoiTuan(date)?[['09:00','apple'],['11:00','phone'],['14:00','acc'],['17:00','apple'],['20:00','lap'],...(dm?[['10:00','dm'],['16:00','dm']]:[['13:00','phone'],['19:00','acc']])]
+    :[['09:00','apple'],['13:00','phone'],['19:00','acc'],['20:30',wd%2?'apple':'lap'],dm?['16:00','dm']:['11:00',wd%2?'lap':'apple']]).sort((a,b)=>a[0].localeCompare(b[0]));
 }
+/* Giờ nào không đủ 3 món thì lấy nhóm khác thay, để ngày vẫn đủ bài */
+const LUI={apple:['phone','lap','acc'],phone:['acc','lap','apple'],acc:['phone','lap','apple'],lap:['acc','phone','apple'],dm:['acc','lap','phone']};
 /* Hàng điện máy đang giảm trên web, dùng khi file ERP không có mã đó. Chỉ lấy khi giá web còn mới */
 let DMW=[],DMWK='';
 function dmWeb(){
   const k=uniKey();if(DMWK!==k){const s=S.web.site;S.web.site='';DMW=webUni().filter(u=>!(u.e&&u.e.sale>0)&&u.disc>0&&nhomTrang(u)==='dm').map(toPost);S.web.site=s;DMWK=k}
   return DMW.filter(p=>dayAge(p._day)<=AUTO.maxAge);
 }
+/* Giá để lập kế hoạch: ERP của hôm nay trước, chưa có thì giá web của hôm nay. 'cu' = chỉ có giá cũ: vẫn xem được, tool không tự hẹn */
+const giaKH=()=>S.day&&dayAge(S.day)<=AUTO.maxAge?'erp':WS.some(s=>WEB[s]&&dayAge(WEB[s].date)<=AUTO.maxAge)?'web':S.day?'cu':'';
+/* Ngành của món chỉ có trên web, theo tên nhóm trên web */
+const ngWeb=u=>{const n=norm(u.g);return/^dien thoai/.test(n)?'DT':/^laptop/.test(n)?'LT':/^may tinh bang|^may doc sach/.test(n)?'TB':/^dong ho (thong minh|dinh vi)|^vong deo/.test(n)?'WB':/^phan mem|thoi trang|mat kinh|^day dong ho/.test(n)?'':['Phụ kiện & Camera','Âm thanh'].includes(nganhOf(u.g))?'PK':''};
+let KHW=[],KHK='';
+function webKH(){
+  const k=uniKey()+'|'+AUTO.maxAge+'|'+todayISO();
+  if(KHK!==k){const s=S.web.site;S.web.site='';KHW=webUni().filter(u=>u.disc>0||(u.e&&u.e.sale>0)).map(u=>{const p=monBan(u,AUTO.maxAge);if(!p.ng)p.ng=ngWeb(u);return p}).filter(p=>p.sale>0&&dayAge(p._day)<=AUTO.maxAge);S.web.site=s;KHK=k}
+  return KHW;
+}
+/* Ngành chưa có file ERP hôm nay (đang dùng tạm giá ngày trước) thì đổi sang giá web, web không có thì bỏ */
+function monKH(G){
+  if(G==='web')return webKH();const A=S.day?noFilter(()=>prods(S.day,ngList(),true)):[],cu=p=>p.cf&&dayAge(p.cf)>AUTO.maxAge;
+  if(G!=='erp'||!A.some(cu))return A;const W=new Map(webKH().map(p=>[p.code,p]));return A.map(p=>cu(p)?W.get(p.code):p).filter(Boolean);
+}
+/* Dòng máy đã lên bài trong 3 ngày trước đó: xếp sau, để bài mỗi ngày không giống nhau */
+function dangGan(date,L){
+  const C=new Map(),M=new Map();
+  for(const k in SENT){const d=/^\d{4}-\d\d-\d\d\|/.test(k)?k.slice(0,10):'';if(!d||d>=date||Date.parse(date)-Date.parse(d)>3*864e5)continue;for(const c of SENT[k].codes||[])if((C.get(c)||'')<d)C.set(c,d)}
+  if(C.size)for(const p of L){const d=C.get(p.code);if(d){const b=baseName(p.name);if((M.get(b)||'')<d)M.set(b,d)}}
+  return M;
+}
 const nhomChinh=L=>{const c={};L.forEach(p=>{const n=nhomTrang(p);c[n]=(c[n]||0)+1});return Object.entries(c).sort((a,b)=>b[1]-a[1]||(b[0]==='dd')-(a[0]==='dd')).map(x=>x[0])[0]||'dd'};
 const khoaBai=(date,x)=>date+'|'+x.time+'|'+x.cat+(x.tach?'|'+x.nt:'');
 function postPlan(date){
-  if(!S.day)return[];
-  const ALL=noFilter(()=>prods(S.day,ngList(),true)),used=new Set(),tach=fbNh(),
-    base=n=>String(n).toLowerCase().replace(/ polymer/,'').replace(/\(.*$/,'').replace(/\s+(đen|trắng|xanh|hồng|tím|vàng|xám|bạc|cam|đỏ|titan|be|kem)(\s.*)?$/,'').trim();
+  const G=giaKH(),ALL=monKH(G);if(!ALL.length)return[];
+  const DM=G==='web'?ALL:ALL.concat(dmWeb()),used=new Set(),tach=fbNh(),gan=dangGan(date,DM);
   const lay=(time,cat,nt)=>{
-    const c=PCAT[cat],sl=cat.startsWith('sl:'),min=cat==='acc'||cat==='dm'||sl?S.rule.minAcc:S.rule.min,items=[],ks=[],dem={};
-    for(const p of(cat==='dm'?ALL.concat(dmWeb()):ALL).filter(p=>c[1](p)&&(!sl||!nt||nhomTrang(p)===nt)&&p.disc>0&&p.sale>=min&&stockOk(p,S.rule.stock)&&smartOk(p,date)).sort(S.smart!==false?smartSort:(a,b)=>b.dpct-a.dpct)){
-      const k=base(p.name);if(used.has(k))continue;
-      if(cat==='dm'){const g=p._g||gnU(p);if((dem[g]||0)>=2)continue;dem[g]=(dem[g]||0)+1}
+    const c=PCAT[cat],sl=cat.startsWith('sl:'),min=cat==='acc'||cat==='dm'||sl?S.rule.minAcc:S.rule.min,items=[],ks=[],dem={},du2=[];
+    let L=(cat==='dm'?DM:ALL).filter(p=>c[1](p)&&(!sl||!nt||nhomTrang(p)===nt)&&p.disc>0&&p.sale>=min&&stockOk(p,S.rule.stock)&&smartOk(p,date)).sort(S.smart!==false?smartSort:(a,b)=>b.dpct-a.dpct);
+    if(gan.size){const g=p=>gan.get(baseName(p.name))||'';L=[...L.filter(p=>!g(p)),...L.filter(g).sort((a,b)=>g(a).localeCompare(g(b)))]}
+    for(const p of L){
+      const k=baseName(p.name);if(used.has(k))continue;
+      if(cat==='dm'||(cat==='acc'&&p._src==='web')){const g=p._g||gnU(p);if((dem[g]||0)>=2)continue;dem[g]=(dem[g]||0)+1}
+      /* Apple: mỗi dòng máy một món, để một bài không toàn Apple Watch khác cỡ */
+      const d=cat==='apple'&&dongMay(p.name);if(d&&dem[d]){du2.push(p);continue}if(d)dem[d]=1;
       used.add(k);ks.push(k);items.push(p);if(items.length===S.pn)break}
+    for(const p of du2){if(items.length>=Math.min(4,S.pn))break;const k=baseName(p.name);if(!used.has(k)){used.add(k);ks.push(k);items.push(p)}}
     if(items.length<3)ks.forEach(k=>used.delete(k));
     const x={time,cat,date,nt:c[5]||nt||nhomChinh(items),items};if(items.some(p=>p._day))x.day=items.map(p=>p._day||S.day).sort()[0];return x};
-  return slotsOf(date).flatMap(([time,cat])=>{cat=(WL.slot||{})[time]||cat;if(cat.startsWith('sl:')){const n=cat.slice(3);PCAT[cat]=[n,p=>p.nhom===n,'🔥','TOP GIẢM SÂU: '+n.toUpperCase(),'#GiaTot #KhuyenMai']}
-    if(tach&&cat.startsWith('sl:')){const R=['apple','dd','dm'].map(n=>({...lay(time,cat,n),tach:1})).filter(x=>x.items.length>=3);if(R.length)return R}
-    return[lay(time,cat)];
-  }).filter(x=>x.items.length>=3).concat(Object.entries(WL.my).filter(([,L])=>L.time).flatMap(([n,L])=>{const M=new Map(ALL.map(p=>[p.code,p])),its=L.codes.map(c=>M.get(c)).filter(p=>p&&p.sale>0&&stockOk(p,1)).slice(0,S.pn);if(!its.length)return[];
+  const du=x=>x.items.length>=3,SL=slotsOf(date).map(([t,c])=>[t,(WL.slot||{})[t]||c]);
+  const R=SL.map(([time,cat])=>{if(cat.startsWith('sl:')){const n=cat.slice(3);PCAT[cat]=[n,p=>p.nhom===n,'🔥','TOP GIẢM SÂU: '+n.toUpperCase(),'#GiaTot #KhuyenMai'];
+      if(tach){const r=['apple','dd','dm'].map(n=>({...lay(time,cat,n),tach:1})).filter(du);if(r.length)return r}}
+    return[lay(time,cat)].filter(du)});
+  SL.forEach(([time,cat],i)=>{if(!R[i].length)for(const c of LUI[cat]||[]){const x=lay(time,c);if(du(x)){x.thay=1;R[i]=[x];break}}});
+  return R.flat().concat(Object.entries(WL.my).filter(([,L])=>L.time).flatMap(([n,L])=>{const M=new Map(ALL.map(p=>[p.code,p])),its=L.codes.map(c=>M.get(c)).filter(p=>p&&p.sale>0&&stockOk(p,1)).slice(0,S.pn);if(!its.length)return[];
     const bai=(L2,nt)=>({...customPost('my:'+n,n.toUpperCase(),L2,L.time+' · '+n),time:L.time,date,nt});
     return tach?['apple','dd','dm'].map(k=>[k,its.filter(p=>nhomTrang(p)===k)]).filter(x=>x[1].length).map(([k,L2])=>({...bai(L2,k),tach:1})):[bai(its,nhomChinh(its))]})).sort((a,b)=>a.time.localeCompare(b.time));
 }
+const dcBai=()=>`TOPZONE – THẾ GIỚI DI ĐỘNG\n📍 ${bold(351)} Nguyễn Hữu Thọ, P. Hòa Cường, Đà Nẵng (ngã tư Phan Đăng Lưu)\n☎️ Hùng: ${bold('0935 55 77 38')}\n☎️ Dinh: ${bold('0909 936 989')}\n⏰ ${bold('8h00 – 22h00')} mỗi ngày`;
 function postText(x){
   const c=PCAT[x.cat],mx=Math.max(...x.items.map(p=>p.disc)),pc=Math.max(...x.items.map(p=>p.dpct));
   return`${c[2]} ${c[3]} ${c[2]}\n${mx>0?`🔥 GIẢM ĐẾN ${bold(fmt(mx))}đ (tới ${bold(Math.round(pc*100))}%)\n`:""}\n`+
   x.items.map(p=>`✅ ${hotTag(p)}${tenDep(p)}\n     👉 ${bold(fmt(p.sale))}đ ${p.disc>0?`(${x.drop?"giá cũ":"giá niêm yết"} ${fmt(p.list)}đ)`:""}`).join('\n')+
   (coKM(x)&&x.items.some(p=>gop(p))?`\n\n💳 Trả góp ${bold(0)}%: trả trước ${bold(KM.tra)}%, góp ${bold(KM.thang)} tháng. Số tiền góp từng món ghi trong ảnh.`:'')+
-  `\n\n⏳ Giá cập nhật ngày ${dmy(x.day||S.day)}, có thể thay đổi. Số lượng có hạn.\n💬 Nhắn tin cho shop để được tư vấn và giữ máy!\n\nTOPZONE – THẾ GIỚI DI ĐỘNG\n📍 ${bold(351)} Nguyễn Hữu Thọ, P. Hòa Cường, Đà Nẵng (ngã tư Phan Đăng Lưu)\n☎️ Hùng: ${bold('0935 55 77 38')}\n☎️ Dinh: ${bold('0909 936 989')}\n⏰ ${bold('8h00 – 22h00')} mỗi ngày\n\n${fbNh()&&NTAG[x.nt]||'#TopZone #TheGioiDiDong #TopZoneDaNang'} ${c[4]}`;
+  `\n\n⏳ Giá cập nhật ngày ${dmy(x.day||S.day)}, có thể thay đổi. Số lượng có hạn.\n💬 Nhắn tin cho shop để được tư vấn và giữ máy!\n\n${dcBai()}\n\n${fbNh()&&NTAG[x.nt]||'#TopZone #TheGioiDiDong #TopZoneDaNang'} ${c[4]}`;
 }
 /* ========== Ảnh truyền thông: vẽ theo mẫu trong "10 Truyền Thông" ========== */
 const AF='Montserrat,"Be Vietnam Pro","Segoe UI Black","Segoe UI",Roboto,Arial,sans-serif';
@@ -1393,8 +1425,9 @@ document.addEventListener('change',ev=>{const e=ev.target,d=e.dataset||{};
 
 function vPost(){
   const d=S.postDate||todayISO(),P=S.pcustom||postPlan(d);S._posts=P;
-  let h=head('📝 Bài đăng','Ngày thường '+(fbOn().some(p=>p.nhom==='dm')?4:3)+' bài, thứ Sáu – Chủ nhật '+(fbOn().some(p=>p.nhom==='dm')?7:5)+' bài'+(fbNh()?', mỗi trang đăng nhóm hàng của mình':'')+' · chỉ chọn SP đang giảm và còn hàng (khi đã nạp tồn)');
+  let h=head('📝 Bài đăng','Ngày thường 5 bài, thứ Sáu đến Chủ nhật 7 bài'+(fbNh()?', chia theo nhóm hàng của từng trang':'')+(RL.n?' · thêm '+RL.n+' reel mỗi trang':'')+' · chỉ chọn món đang giảm và còn hàng');
   h+=`<div class="row no-print" style="gap:8px;flex-wrap:wrap;margin-bottom:12px"><span>Ngày đăng</span><input type="date" data-pd="1" value="${d}" style="width:auto"><button class="btn" data-a="postsave">${S.pcustom?"💾 Lưu tất cả ảnh đang xem":"💾 Lưu cả ngày (ảnh + nội dung)"}</button></div>`;
+  const G=giaKH();if(G==='web')h+='<div class="note">Hôm nay chưa có file giá ERP nên bài dùng giá web ngày '+dmy(todayISO())+'.</div>';if(G==='cu')h+='<div class="note">Giá đang có là của ngày '+dmy(S.day)+'. Bạn xem được, còn tool sẽ không tự hẹn bài bằng giá cũ.</div>';
   if(!ST.ready)h+='<div class="note">'+(tonSrc()?'Tồn theo '+(tonSrc()==='web'?'web':'file Dropbox')+' '+dmy(tonDay())+': đã bỏ món cả Đà Nẵng hết hàng.':'Chưa nạp tồn kho nên chưa loại được SP hết hàng.')+'</div>';
   anhSau(P.flatMap(x=>x.items).filter(p=>!laAp(p)));return h+vAnh()+foldAll()+(P.length?P.map((x,i)=>`<section class="card"><div class="sec-h"><h2>${x.label?esc(x.label):x.time+" · "+PCAT[x.cat][0]}${denTrang(x)}</h2><div class="row"><button class="btn ghost sm" data-a="postcopy" data-k="${i}">📋 Chép nội dung</button><button class="btn ghost sm" data-a="postimg" data-k="${i}">🖼 Tải ảnh</button></div></div>${postChips(x)}<div style="display:flex;gap:14px;flex-wrap:wrap">${anhHtml([x])}<pre style="flex:1;min-width:260px;white-space:pre-wrap;font:inherit;margin:0">${esc(postText(x))}</pre></div></section>`).join(''):empty('Không đủ sản phẩm','Nạp file giá rồi mở lại tab này.'));
 }
@@ -1473,7 +1506,7 @@ function myPanel(){
 function ruleBox(){
   const num=(k,l,step)=>`<label>${l} <input type="number" min="0" step="${step}" data-pr="${k}" value="${S.rule[k]}" style="width:120px"></label>`;
   return`<details class="card no-print" data-pdt="r" ${S.propen?'open':''}><summary><b>ℹ️ Tool đang chọn hàng theo luật nào? (bấm để xem, sửa)</b></summary>
-  <ul style="margin:8px 0 8px 18px;line-height:1.6"><li>Giá lấy từ file giá ngày <b>${S.day?dmy(S.day):'(chưa nạp)'}</b>: giá bán so với giá niêm yết.</li><li>Lịch trong ngày: bài <b>Apple</b>, bài <b>điện thoại hãng khác</b>, bài <b>phụ kiện và đồng hồ</b>.</li><li>Chỉ lấy món đang giảm, xếp theo % giảm cao nhất, mỗi mẫu một màu, không lặp giữa các bài trong ngày.</li><li>Ngày thường 9h, 13h, 19h. Thứ Sáu đến Chủ nhật 9h, 11h, 14h, 17h, 20h.</li><li>Bài Apple: ảnh 1 là ảnh gốc (page TopZone, chưa có thì topzone.vn), ảnh 2 ghi giá, trả góp và người tư vấn. Tool không vẽ lại ảnh Apple.</li><li>Danh sách của bạn: lấy đúng món đã chọn, kể cả không giảm, chỉ bỏ món hết hàng.</li></ul>
+  <ul style="margin:8px 0 8px 18px;line-height:1.6"><li>Giá lấy từ file giá ERP hôm nay, chưa có thì lấy giá web hôm nay. Đang dùng: <b>${{erp:'giá ERP '+dmy(S.day),web:'giá web '+dmy(todayISO()),cu:'giá ERP cũ '+dmy(S.day)}[giaKH()]||'chưa có'}</b>.</li><li>Lịch ngày ${dmy(S.postDate||todayISO())}: ${slotsOf(S.postDate||todayISO()).map(([t,c])=>{c=WL.slot[t]||c;return'<b>'+t+'</b> '+esc((PCAT[c]||[c.slice(3)])[0])}).join(' · ')}.</li><li>Ngày thường 5 bài, thứ Sáu đến Chủ nhật 7 bài, tính chung các trang. Giờ nào không đủ 3 món thì lấy nhóm khác thay.</li><li>Chỉ lấy món đang giảm, mỗi mẫu một màu, không lặp trong ngày. Món đã lên bài trong 3 ngày trước thì xếp sau.</li><li>Bài Apple: ảnh 1 là ảnh gốc (page TopZone, chưa có thì topzone.vn), ảnh 2 ghi giá, trả góp và người tư vấn. Tool không vẽ lại ảnh Apple.</li><li>Danh sách của bạn: lấy đúng món đã chọn, kể cả không giảm, chỉ bỏ món hết hàng.</li></ul>
   <div style="display:flex;gap:14px;flex-wrap:wrap">${num('stock','Tồn tối thiểu',1)}${num('min','Giá tối thiểu máy (đ)',100000)}${num('minAcc','Giá tối thiểu phụ kiện (đ)',50000)}</div></details>`;
 }
 document.addEventListener('change',ev=>{const d=ev.target.dataset||{},v=ev.target.value;
@@ -2138,8 +2171,8 @@ document.addEventListener('click',async ev=>{
    case'cmpzalo':if(window._cmpZ)try{await navigator.clipboard.writeText(window._cmpZ());toast('Đã sao chép – dán vào Zalo')}catch(_){toast('Trình duyệt chặn sao chép')}break;
    case'hpick':S.hist=k;render();scrollTo(0,0);break;
    case'toposter':S.pst.src=k;S.tab='poster';render();scrollTo(0,0);break;
-   case'dlposter':exportPoster(b=>download(b,`Anh gia ${S.pst.src} ${dm(S.day)}.png`));break;
-   case'cpposter':try{const b=await new Promise(r=>{S._exp=1;drawPosterNow();S._exp=0;$('#cv').toBlob(x=>{r(x);drawPosterNow()})});await navigator.clipboard.write([new ClipboardItem({'image/png':b})]);toast('Đã sao chép ảnh – dán vào Zalo/Messenger')}catch(e){toast('Trình duyệt chặn – dùng nút Tải ảnh')}break;
+   case'dlposter':exportPoster(b=>{download(b,`Anh gia ${S.pst.src} ${dm(S.day)}.png`);luuPoster(b)});break;
+   case'cpposter':try{const b=await new Promise(r=>{S._exp=1;drawPosterNow();S._exp=0;$('#cv').toBlob(x=>{r(x);drawPosterNow()})});luuPoster(b);await navigator.clipboard.write([new ClipboardItem({'image/png':b})]);toast('Đã sao chép ảnh – dán vào Zalo/Messenger')}catch(e){toast('Trình duyệt chặn – dùng nút Tải ảnh')}break;
    case'names':openNames();break;
   }
 });
@@ -3008,7 +3041,7 @@ const trangCua=n=>{const P=fbOn();if(fbPs().length<2)return P;const a=P.filter(p
 const denTrang=x=>{if(x.trang)return' <span class="sub">→ '+esc(x.trang)+'</span>';if(!x.nt||!fbNh())return'';const L=trangCua(x.nt);return' <span class="sub">→ '+(L.length?esc(L.map(tenTr).join(' · ')):'chưa có trang nhận')+'</span>'};
 /* Đã đăng/hẹn bài k lên trang id chưa: nhớ theo từng trang, trang lỗi thì chạy lại chỉ đăng trang đó */
 const daDang=(k,id)=>{const s=SENT[k];return!!s&&(s.pg?!!s.pg[id]:id===FBTZ)};
-const ghiDang=(k,id,post,codes)=>{const s=SENT[k]||(SENT[k]={id:post,codes,pg:{}});if(!s.pg)s.pg={[FBTZ]:s.id};s.pg[id]=post;s.at=Date.now();sentSave()};
+const ghiDang=(k,id,post,codes)=>{sentDoc();const s=SENT[k]||(SENT[k]={id:post,codes,pg:{}});if(!s.pg)s.pg={[FBTZ]:s.id};s.pg[id]=post;s.at=Date.now();sentSave()};
 /* Dán token cá nhân (đã Extend): hiện mọi trang quản lý để tick. Dán token trang: nối riêng trang đó. Bỏ trống: kiểm tra lại các trang đã nối */
 async function fbTest(tk){
   const E=encodeURIComponent,g=(p,k)=>fetch(AUTO.fbBase+'/'+p+'&access_token='+E(k)).then(r=>r.json());
@@ -3034,40 +3067,76 @@ async function fbTest(tk){
     S.fbL=L;fbSave();toast(L.length===1?'Đã nối trang: '+L[0].name:'Thấy '+L.length+' trang. Tick trang muốn đăng ở bên dưới');render();
   }catch(e){toast('Chưa nối được: '+e.message)}
 }
+/* Nhiều tab cùng mở thì luôn lấy bản mới nhất trong máy, để tab này không hẹn trùng bài tab kia đã hẹn */
+const sentDoc=()=>{try{SENT=JSON.parse(localStorage.getItem('pt_sent')||'{}')}catch(e){}};
+window.addEventListener('storage',e=>{try{if(e.key==='pt_sent')SENT=JSON.parse(e.newValue||'{}');if(e.key==='pt_fb')FB=JSON.parse(e.newValue||'{}');if(e.key==='pt_reel')RL=rlDoc()}catch(x){}});
 const sentSave=()=>{const lim=Date.now()-30*864e5;for(const k in SENT)if(SENT[k].at<lim)delete SENT[k];try{localStorage.setItem('pt_sent',JSON.stringify(SENT))}catch(e){}};
 const tomorrowISO=()=>{const d=new Date();d.setDate(d.getDate()+1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+/* Hai tab cùng chạy thì chỉ một tab được hẹn bài */
 async function autoRun(manual){
-  if(S.arun)return;S.arun=true;S.alog=[];const tab0=S.tab;const log=m=>{S.alog.push(new Date().toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'})+'  '+m);if(S.tab==='auto')render(true)};
+  if(S.arun)return null;if(!navigator.locks)return autoRun0(manual);
+  return navigator.locks.request('tz-hen',{ifAvailable:true},l=>{if(l)return autoRun0(manual);S.alog=['Một tab khác của tool đang hẹn bài nên tab này không chạy'];toast(S.alog[0]);render(true);return null});
+}
+/* Lỡ giờ trong vòng 3 tiếng (giá về trễ, mở máy trễ) thì dời sang lúc trống gần nhất: cách bài khác từ 40 phút, không sau 21h30 */
+function doiGio(when,date,BAN){
+  if(Date.now()-when>108e5)return 0;const het=new Date(date+'T21:30:00').getTime();
+  for(let t=Math.ceil((Date.now()+9e5)/3e5)*3e5;t<=het;t+=3e5)if(BAN.every(b=>Math.abs(b-t)>=24e5))return t;return 0;
+}
+const gioPhut=t=>new Date(t).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'});
+async function autoRun0(manual){
+  S.arun=true;S.alog=[];const tab0=S.tab,KQ={moi:0,loi:0,du:false};const log=m=>{S.alog.push(gioPhut(Date.now())+'  '+m);if(S.tab==='auto')render(true)};
   try{
     for(const [k,l] of [['gia','giá'],['ton','tồn kho']]){
-      const h=await kvGet('dir_'+k);if(!h){log('Chưa chọn thư mục '+l+' (bỏ qua bước nạp file mới)');continue}
+      const h=await kvGet('dir_'+k);if(!h){if(!ONWEB)log('Chưa chọn thư mục '+l+' (bỏ qua bước nạp file mới)');continue}
       const q=await h.queryPermission({mode:'read'});
       if(q!=='granted'&&!manual){log('Thư mục '+l+': cần bấm ▶ một lần để cấp quyền đọc');continue}
       const before=S.snaps.length+(ST.ready?ST.date:'');await scanFolder(k,h,true);log('Đã quét thư mục '+l+(S.snaps.length+(ST.ready?ST.date:'')!==before?' · có file mới':' · không có file mới'))
     }
-    if(!S.day)throw new Error('Chưa có file giá nào');
-    const today=todayISO(),date=AUTO.tom?tomorrowISO():today;
-    const age=Math.round((Date.parse(today)-Date.parse(S.day))/864e5);
-    if(age>AUTO.maxAge)throw new Error('Giá mới nhất là ngày '+dmy(S.day)+', chưa có file giá hôm nay. Tool không hẹn bài bằng giá cũ.');
-    const P=postPlan(date);log('Kế hoạch '+dmy(date)+': '+P.length+' bài'+(S.smart!==false?' (chọn món thông minh)':''));
-    if(!P.length)throw new Error('Không đủ sản phẩm đạt điều kiện');
-    if(!fbOk()){log('Chưa nối Facebook nên chưa hẹn được. Bấm "Lưu cả ngày" ở tab Bài đăng, hoặc nối Facebook bên dưới.');return}
-    let n=0;const nhieu=fbNh(),TG=new Set();
+    const date=AUTO.tom?tomorrowISO():todayISO(),G=giaKH();
+    if(!G)throw new Error('Chưa có giá nào');
+    if(G==='cu')throw new Error('Giá mới nhất là ngày '+dmy(S.day)+', chưa có giá ERP hay giá web của hôm nay. Tool không hẹn bài bằng giá cũ.');
+    sentDoc();const P=postPlan(date),can=slotsOf(date).length,co=new Set(P.filter(x=>!x.cat.startsWith('my:')).map(x=>x.time)).size;
+    log('Kế hoạch '+dmy(date)+': '+P.length+' bài, dùng giá '+(G==='erp'?'ERP':'web')+' hôm nay'+(S.smart!==false?' (chọn món thông minh)':''));
+    if(co<can)log('Mới đủ hàng cho '+co+'/'+can+' giờ đăng');
+    if(!fbOk()){log('Chưa nối Facebook nên chưa hẹn được. Bấm "Lưu cả ngày" ở tab Bài đăng, hoặc nối Facebook bên dưới.');return KQ}
+    const nhieu=fbNh(),TG=new Set(),gio=x=>new Date(date+'T'+x.time+':00').getTime(),som=()=>Date.now()+72e4,RP=reelNgay(date);
+    const BAN=[...P.map(gio),...RP.map(r=>r.t),...NK.filter(r=>!r.loi&&isoL(r.t)===date).map(r=>r.t)].filter(t=>t>som());
     for(const x of P){
-      const key=khoaBai(date,x),TR=trangCua(x.nt),when=new Date(date+'T'+x.time+':00').getTime();
+      const key=khoaBai(date,x),TR=trangCua(x.nt);let when=gio(x);
       if(!TR.length){log(x.time+' · chưa có trang nhận '+NHT[x.nt]+', bỏ qua');continue}
-      const con=TR.filter(p=>!daDang(key,p.id));if(!con.length){log(x.time+' · đã hẹn trước đó, bỏ qua');continue}
-      if(when-Date.now()<12*60*1000){log(x.time+' · đã qua hoặc sát giờ, bỏ qua');continue}
-      const xong=[];for(const p of con){
-        try{const r=await fbSched({...x,nt:p.nhom},when,p);ghiDang(key,p.id,r.id,x.items.map(q=>q.code));if(r.thieu.length)log(x.time+' · chưa có ảnh gốc: '+r.thieu.join(', '));xong.push(tenTr(p));TG.add(p.id);n++}
-        catch(e){log(x.time+' · '+(nhieu?tenTr(p)+' · ':'')+'lỗi: '+e.message)}
+      /* giờ này đã có bài nhóm khác (lần chạy trước thiếu hàng nên lấy nhóm thay) thì không hẹn thêm */
+      const my=k=>k.startsWith('my:'),cu=my(x.cat)?null:Object.keys(SENT).find(k=>k.startsWith(date+'|'+x.time+'|')&&k.split('|')[2]!==x.cat&&!my(k.split('|')[2]));
+      const con=cu?[]:TR.filter(p=>!daDang(key,p.id));if(!con.length){log(x.time+' · đã hẹn trước đó, bỏ qua');continue}
+      if(when<som()){const m=doiGio(when,date,BAN);if(!m){log(x.time+' · đã qua giờ, bỏ qua');continue}log(x.time+' · đã qua giờ, dời sang '+gioPhut(m));when=m;BAN.push(m)}
+      const xong=[],mon=x.items.map(q=>q.code),nk={k:key,t:when,c:nhomTen(x),n:x.nt,ten:x.items.map(tenNgan)};for(const p of con){
+        try{const r=await fbSched({...x,nt:p.nhom||x.nt},when,p);ghiDang(key,p.id,r.id,mon);nkGhi({...nk,pg:p.id,tr:tenTr(p),id:r.id});if(r.thieu.length)log(x.time+' · chưa có ảnh gốc: '+r.thieu.join(', '));xong.push(tenTr(p));TG.add(p.id);KQ.moi++}
+        catch(e){KQ.loi++;nkGhi({...nk,pg:p.id,tr:tenTr(p),loi:e.message});log(x.time+' · '+(nhieu?tenTr(p)+' · ':'')+'lỗi: '+e.message)}
       }
-      if(xong.length)log(x.time+' · đã hẹn đăng ('+x.items.length+' món)'+(nhieu?' lên '+xong.join(' · '):''));
+      if(xong.length)log(gioPhut(when)+' · đã hẹn đăng ('+x.items.length+' món)'+(nhieu?' lên '+xong.join(' · '):''));
     }
-    log('Xong: hẹn mới '+n+' bài'+(nhieu?' trên '+TG.size+' trang':'')+'.');
+    for(const r of RP){
+      if(SENT[r.k])continue;if(!r.r){log(gioPhut(r.t)+' · '+tenTr(r.p)+' hết reel mới, dán thêm link ở mục 🎬 Reel');continue}
+      let when=r.t;if(when<som()){when=doiGio(when,date,BAN);if(!when)continue;BAN.push(when)}
+      try{await reelGui(r,when);TG.add(r.p.id);KQ.moi++;log(gioPhut(when)+' · đã hẹn reel "'+r.r.ten+'" lên '+tenTr(r.p))}
+      catch(e){log(gioPhut(when)+' · reel lên '+tenTr(r.p)+' lỗi: '+e.message)}
+    }
+    KQ.du=!KQ.loi&&co>=can;log('Xong: hẹn mới '+KQ.moi+' bài'+(nhieu&&KQ.moi?' trên '+TG.size+' trang':'')+'.');
   }catch(e){log('⚠️ '+e.message)}
-  finally{S.arun=false;S.tab=tab0;toast(S.alog[S.alog.length-1]||'Xong');render(true)}
+  finally{await NKP;S.arun=false;S.tab=tab0;toast(S.alog[S.alog.length-1]||'Xong');render(true)}
+  return KQ;
 }
+/* Tự hẹn mỗi ngày: mở bằng ?auto=1 (lịch Windows) hoặc đã tick "Tự hẹn bài mỗi ngày". Giá hôm nay chưa về thì 10 phút xem lại một lần */
+const TUDONG=/[?&]auto=1\b/.test(location.search);S.td={d:'',lan:0,msg:''};
+async function tuChay(){
+  if(!(TUDONG||AUTO.on)||S.arun)return;const d=AUTO.tom?tomorrowISO():todayISO(),noi=m=>{S.td.msg=gioPhut(Date.now())+' · '+m;if(S.tab==='auto')render(true)};
+  if(S.td.d===d)return;if(!ONWEB&&!AUTO.on)return noi('Bản mở từ file không tự hẹn bài, hãy mở bản trên link');if(!fbOk())return noi('Chưa nối Facebook trên bản này nên chưa tự hẹn bài được');
+  webChk=0;await webCheck();if(ERPW.key&&!ERPS.ask)await erpLoad(false);if(S.arun)return;
+  if(!['erp','web'].includes(giaKH()))return noi('Đang chờ giá hôm nay, 10 phút nữa xem lại');
+  const r=await autoRun(false);if(!r)return noi('Tab khác đang hẹn bài');S.td.lan++;
+  /* còn lỗi hoặc chưa đủ hàng thì thử lại, tối đa 4 lần và tới trưa */
+  if(r.du||S.td.lan>=4||new Date().getHours()>=12){S.td={d,lan:0,msg:''};noi('Đã chạy xong cho ngày '+dmy(d))}else noi('Còn thiếu bài, 10 phút nữa chạy lại');
+}
+setInterval(()=>{tuChay();docKQ(false)},6e5);
 /* --- Giao diện tab Tự động --- */
 function vAuto(){
   const today=todayISO(),date=AUTO.tom?tomorrowISO():today,row=(ok,t,extra)=>`<div style="display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px solid var(--line)"><span style="width:20px">${ok===true?'✅':ok===false?'⚠️':'⚪'}</span><div style="flex:1">${t}</div>${extra||''}</div>`;
@@ -3076,7 +3145,7 @@ function vAuto(){
   let mt=0,mtot=0;if(BCIDX&&S.day){for(const p of allP().filter(p=>p.disc>0)){mtot++;if(bcOf(p))mt++}}
   const bcAge=BC?Math.round((Date.parse(today)-Date.parse(BC.ngay))/864e5):null;
   h+=`<section class="card"><div class="sec-h"><h2>Tình trạng</h2></div>
-  ${row(!!S.day&&age<=AUTO.maxAge,S.day?`Giá ngày <b>${dmy(S.day)}</b>${age>AUTO.maxAge?' · <span class="upc">chưa có giá hôm nay, tool sẽ không hẹn bài bằng giá cũ</span>':''}`:'Chưa nạp file giá')}
+  ${row(['erp','web'].includes(giaKH()),{erp:`Giá ERP hôm nay <b>${dmy(S.day)}</b>`,web:`Chưa có giá ERP hôm nay${S.day?' (mới nhất '+dmy(S.day)+')':''}, đang dùng <b>giá web ${dmy(today)}</b>`,cu:`Giá ngày <b>${dmy(S.day)}</b> · <span class="upc">chưa có giá hôm nay, tool sẽ không hẹn bài bằng giá cũ</span>`}[giaKH()]||'Chưa có giá')}
   ${row(ST.ready,ST.ready?`Tồn kho ngày <b>${dmy(ST.date)}</b>`:'Chưa nạp tồn kho (chưa loại được món hết hàng)')}
   ${row(!!BC&&bcAge<=14,BC?`Dữ liệu bán chạy ngày <b>${dmy(BC.ngay)}</b> · ${fmt(BC.items.length)} sản phẩm · khớp <b>${mt}/${mtot}</b> món đang giảm${BCVEL?' · có tốc độ bán':' · chưa có tốc độ bán (nạp lần sau cách ≥3 ngày để tool tính)'}${bcAge>14?' · <span class="upc">đã cũ, nên cập nhật</span>':''}`:'Chưa có dữ liệu bán chạy', `<label class="btn ghost sm">📥 Nạp ban-chay-tgdd.json<input type="file" accept=".json" data-bcf="1" hidden></label>`)}
   ${row(fbOk()&&!fbOn().some(p=>p.loi),fbOk()?`Facebook${fbOn().length>1?' ('+fbOn().length+' trang)':''}: <b>${esc(fbTen())}</b>`:'Chưa nối Facebook (nối ở cuối trang để tool tự hẹn giờ)')}
@@ -3084,16 +3153,16 @@ function vAuto(){
   h+=`<section class="card"><div class="sec-h"><h2>Chạy tự động</h2></div>
   <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button class="btn" data-ax="run" ${S.arun?'disabled':''}>${S.arun?'Đang chạy…':'▶ Tạo & hẹn giờ cả ngày'}</button>
   <label>Cho ngày <select data-axi="tom" style="width:auto"><option value="0" ${AUTO.tom?'':'selected'}>Hôm nay (${dmy(today)})</option><option value="1" ${AUTO.tom?'selected':''}>Ngày mai (${dmy(tomorrowISO())})</option></select></label>
-  <label><input type="checkbox" data-axi="on" ${AUTO.on?'checked':''}> Tự chạy mỗi lần mở tool</label></div>
+  <label><input type="checkbox" data-axi="on" ${AUTO.on?'checked':''}> Tự hẹn bài mỗi ngày khi tool mở</label></div>${S.td.msg?`<p class="muc" style="margin:8px 0 0">${esc(S.td.msg)}</p>`:''}
   <div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:12px">
    <label>Ưu tiên <span class="muc">giá giảm</span> <input type="range" min="0" max="100" step="10" value="${AUTO.wHot}" data-axi="wHot" style="width:150px;vertical-align:middle"> <span class="muc">bán chạy</span> <b>${AUTO.wHot}%</b></label>
    <label>Độ chọn lọc <input type="range" min="0" max="70" step="5" value="${Math.round(AUTO.minScore*100)}" data-axi="minScore" style="width:130px;vertical-align:middle"> <b>${Math.round(AUTO.minScore*100)}</b></label>
    <label>Món mỗi ảnh <select data-axi="pn" style="width:auto">${[3,4,5,6,8,10].map(n=>`<option ${S.pn===n?'selected':''}>${n}</option>`).join('')}</select></label>
    <label><input type="checkbox" data-axi="smart" ${S.smart!==false?'checked':''}> Chọn món thông minh</label></div>
   ${S.alog.length?`<pre style="margin:12px 0 0;white-space:pre-wrap;font:inherit;background:var(--bg);border-radius:8px;padding:10px">${esc(S.alog.join('\n'))}</pre>`:''}
-  <p class="muc" style="margin:10px 0 0">Điểm mỗi món = giá giảm + độ bán chạy + tồn kho + hợp gu của bạn + đang theo dõi. Món nào dưới độ chọn lọc sẽ bị bỏ, bài nào dưới 3 món thì không đăng.</p></section>`;
-  const P=S.day?postPlan(date):[];
-  h+=`<section class="card"><div class="sec-h"><h2>Kế hoạch ${dmy(date)}</h2></div>${P.length?P.map(x=>{const k=khoaBai(date,x),TR=trangCua(x.nt),c=TR.filter(p=>daDang(k,p.id)).length,sent=c||SENT[k];return`<div style="padding:8px 0;border-bottom:1px solid var(--line)"><b>${x.time} · ${esc(x.label||PCAT[x.cat][0])}</b>${denTrang(x)} ${sent?`<span class="dnc">· đã hẹn trên Facebook${TR.length>1?' ('+c+'/'+TR.length+' trang)':''}</span>`:''}<div style="margin-top:4px">${x.items.map(p=>`<div style="font-size:13px">${esc(shortN(p.name))} · <b>${fmt(p.sale)}đ</b> · -${Math.round(p.dpct*100)}% · điểm ${Math.round(score(p)*100)} <span class="muc">${esc(whyTags(p).join(' · '))}</span></div>`).join('')}</div></div>`}).join(''):'<p class="muc">Chưa đủ dữ liệu để lập kế hoạch.</p>'}${P.length&&fbNh()?fbOn().filter(g=>!P.some(x=>trangCua(x.nt).includes(g))).map(g=>`<p class="muc" style="margin:10px 0 0">⚠️ <b>${esc(tenTr(g))}</b> chưa có bài: chưa đủ 3 món đang giảm${g.nhom==='dm'?', hoặc giá web hôm nay chưa về':''}.</p>`).join(''):''}</section>`;
+  <p class="muc" style="margin:10px 0 0">Điểm mỗi món = giá giảm + độ bán chạy + tồn kho + hợp gu của bạn + đang theo dõi. Món nào dưới độ chọn lọc sẽ bị bỏ, bài nào dưới 3 món thì lấy nhóm khác thay. Lỡ giờ dưới 3 tiếng thì tool dời sang giờ trống gần nhất.</p></section>`;
+  const P=postPlan(date);
+  h+=`<section class="card"><div class="sec-h"><h2>Kế hoạch ${dmy(date)}</h2></div>${P.length?P.map(x=>{const k=khoaBai(date,x),TR=trangCua(x.nt),c=TR.filter(p=>daDang(k,p.id)).length,sent=c||SENT[k];return`<div style="padding:8px 0;border-bottom:1px solid var(--line)"><b>${x.time} · ${esc(x.label||PCAT[x.cat][0])}</b>${denTrang(x)} ${sent?`<span class="dnc">· đã hẹn trên Facebook${TR.length>1?' ('+c+'/'+TR.length+' trang)':''}</span>`:''}<div style="margin-top:4px">${x.items.map(p=>`<div style="font-size:13px">${esc(shortN(p.name))} · <b>${fmt(p.sale)}đ</b> · -${Math.round(p.dpct*100)}% · điểm ${Math.round(score(p)*100)} <span class="muc">${esc(whyTags(p).join(' · '))}</span></div>`).join('')}</div></div>`}).join(''):'<p class="muc">Chưa đủ dữ liệu để lập kế hoạch.</p>'}${P.length&&fbNh()?fbOn().filter(g=>!P.some(x=>trangCua(x.nt).includes(g))).map(g=>`<p class="muc" style="margin:10px 0 0">⚠️ <b>${esc(tenTr(g))}</b> chưa có bài: chưa đủ 3 món đang giảm${g.nhom==='dm'?', hoặc giá web hôm nay chưa về':''}.</p>`).join(''):''}${reelNgay(date).map(r=>`<div style="padding:8px 0;border-bottom:1px solid var(--line)"><b>${gioPhut(r.t)} · 🎬 Reel</b> <span class="sub">→ ${esc(tenTr(r.p))}</span> ${SENT[r.k]?'<span class="dnc">· đã hẹn trên Facebook</span>':''}<div style="margin-top:4px;font-size:13px">${r.r?`${esc(r.r.ten)} · <a href="${esc(r.r.u)}" target="_blank" rel="noopener noreferrer">Xem ↗</a>${SENT[r.k]?'':` <button class="btn ghost sm" data-ax="rlbo" data-id="${esc(r.r.id)}">Đổi reel khác</button>`}`:'<span class="upc">hết reel mới, dán thêm link ở mục 🎬 Reel bên dưới</span>'}</div></div>`).join('')}</section>`;
   if(S.day){
     const F=allP().filter(p=>p.disc>0&&p.sale>=S.rule.minAcc&&stockOk(p,S.rule.stock)).sort(smartSort);const seen=new Set(),top=[];
     for(const p of F){const k=baseName(p.name);if(seen.has(k))continue;seen.add(k);top.push(p);if(top.length===12)break}
@@ -3109,7 +3178,7 @@ function vAuto(){
   <p style="margin:6px 0"><b>Hay chọn:</b> ${topK(LRN.y,'m:')}<br><b>Hãng / nhóm ưa thích:</b> ${topK(LRN.y,'h:')} · ${topK(LRN.y,'g:')}<br><b>Hay bỏ:</b> ${topK(LRN.n,'m:')} ${Object.keys(LRN.n).some(k=>k.startsWith('h:')&&lGet(LRN.n,k)>.3)?'· hãng: '+topK(LRN.n,'h:'):''}</p>
   <p style="margin:6px 0"><b>Luật bạn hay chỉnh:</b> ${Object.keys(rl).map(k=>rn[k]+': '+rl[k].length+' lần, gần nhất '+fmt(rl[k][rl[k].length-1][2])).join(' · ')||'chưa chỉnh lần nào'}</p>
   ${sg.map(s=>`<div style="margin-top:6px">💡 ${s[2]}. Đặt ${rn[s[0]].toLowerCase()} = <b>${fmt(s[1])}</b>? <button class="btn sm" data-ax="rule" data-k="${s[0]}" data-v="${s[1]}">Áp dụng</button></div>`).join('')}</section>`;
-  return h+vAnh()+vFb();
+  return h+vReel()+vLuu()+vAnh()+vFb();
 }
 /* Phần nối Facebook, hiện cả khi máy chưa có giá ERP (đăng bằng giá web vẫn cần) */
 function vFb(){
@@ -3550,18 +3619,19 @@ const DUOI={'image/jpeg':'.jpg','image/webp':'.webp','image/png':'.png'};
 async function anhTep(P){
   await sanSang(P);const B=boAnh(P),F=[],thieu=[];let i=0;
   for(const a of B.L){i++;let b=a.urls?null:await veRa(a);if(a.urls)for(const u of a.urls){const s=imgUrl(u);if(!s)continue;try{const r=await fetch(s);if(r.ok){b=await r.blob();break}}catch(e){}}
-    if(b)F.push([postName(P[0])+(B.L.length>1?' '+i:'')+(DUOI[b.type]||'.png'),b]);else thieu.push(a.ten)}
+    if(b)luuBo(P,B,a,b);if(b)F.push([postName(P[0])+(B.L.length>1?' '+i:'')+(DUOI[b.type]||'.png'),b]);else thieu.push(a.ten)}
   return{F,thieu};
 }
 const baoThieu=t=>t.length?'Ảnh gốc của '+t.length+' món không tải tự động được, bấm vào ô ảnh để mở trang sản phẩm rồi lưu':'';
 async function taiAnh(P){const T=[];for(const[,Q]of wNhom(P)){const r=await anhTep(Q);r.F.forEach(([n,b])=>download(b,n));T.push(...r.thieu)}if(T.length)toast(baoThieu(T))}
 
 /* --- Gửi lên Facebook: một ảnh thì đăng thẳng, nhiều ảnh thì tải từng ảnh lên rồi ghép vào một bài. Ảnh gốc trên web gửi bằng đường dẫn, Facebook tự lấy nguyên bản --- */
+async function fbSend(pg,p,o){const fd=new FormData();for(const k in o)o[k]instanceof Blob?fd.append(k,o[k],'post'+(DUOI[o[k].type]||'.png')):fd.append(k,o[k]);fd.append('access_token',pg.token);const j=await(await fetch(AUTO.fbBase+'/'+encodeURIComponent(pg.id)+p,{method:'POST',body:fd})).json();if(j.error)throw new Error(j.error.message);return j}
 async function fbGui(P,pg,when){
-  const send=async(p,o)=>{const fd=new FormData();for(const k in o)o[k]instanceof Blob?fd.append(k,o[k],'post'+(DUOI[o[k].type]||'.png')):fd.append(k,o[k]);fd.append('access_token',pg.token);const j=await(await fetch(AUTO.fbBase+'/'+encodeURIComponent(pg.id)+p,{method:'POST',body:fd})).json();if(j.error)throw new Error(j.error.message);return j};
+  const send=(p,o)=>fbSend(pg,p,o);
   await sanSang(P);const B=boAnh(P),txt=postText({...P[0],items:P.flatMap(x=>x.items)}),gio=when?{published:'false',scheduled_publish_time:String(Math.floor(when/1000))}:{published:'true'};let loi=null;
   if(!B.L.length)throw new Error('bài chưa có ảnh nào');
-  const dua=async(a,o)=>{if(!a.urls)return send('/photos',{source:await veRa(a),...o});for(const u of a.urls){try{return await send('/photos',{url:u,...o})}catch(e){loi=e}}return null};
+  const dua=async(a,o)=>{if(!a.urls){const b=await veRa(a);luuBo(P,B,a,b);return send('/photos',{source:b,...o})}for(const u of a.urls){try{return await send('/photos',{url:u,...o})}catch(e){loi=e}}return null};
   const xong=(id,thieu)=>{let n=0;for(const a of B.L)if(a.ag){a.ag.dung=Date.now()+n++}if(n)agSave();return{id,thieu}};
   if(B.L.length===1){const j=await dua(B.L[0],{caption:txt,...gio});if(!j)throw loi;return xong(j.post_id||j.id,B.thieu)}
   const R=await Promise.all(B.L.map(a=>dua(a,{published:'false',...(when?{temporary:'true'}:{})}))),ids=R.filter(Boolean).map(j=>j.id);if(!ids.length)throw loi;
@@ -3615,8 +3685,9 @@ function selBar(){
   const it=[...S.wsel].map(uByKey).filter(Boolean).map(toPost),e=it.filter(p=>p._src==='erp').length,w=n-e,hi=it.filter(p=>p._src==='erp'&&p._web&&p.sale>p._web).length,nhieu=fbNh(),ch=nhieu?chiaTrang(it):null;
   b.innerHTML=`<div class="sbx"><div class="sbt"><b>Đã chọn ${n} món</b><span>${[e?e+' giá ERP':'',w?w+' giá web':'',hi?'⚠ '+hi+' món ERP đang cao hơn web':'',...(ch?[...ch.T.values()].map(v=>'→ '+tenTr(v.pg)+' '+v.its.length):[]),ch&&ch.le.length?'⚠ '+ch.le.length+' món chưa có trang nhận':''].filter(Boolean).map(esc).join(' · ')}</span></div><button class="btn gold" data-ax="wpost" ${S.wbusy?'disabled':''}>${S.wbusy?'Đang làm…':fbOk()?'🚀 Tạo ảnh & đăng ngay'+(ch&&ch.T.size>1?' ('+ch.T.size+' trang)':''):'🖼 Tạo ảnh & bài đăng'}</button><button class="btn ghost" data-ax="wstar">★ Quan tâm</button><button class="btn ghost" data-ax="wclr">✕</button></div>`;b.classList.add('on');
 }
-function toPost(u){
-  const ok=u.e&&u.e.sale>0&&dayAge(erpDay(u.e))<=1,wb=u.ws.length?u.ws[0].w:null,use=ok||!wb,sale=use?u.e.sale:wb.p,list=Math.max(use?u.e.list:wb.l,sale);
+function toPost(u){return monBan(u,1)}
+function monBan(u,han){
+  const ok=u.e&&u.e.sale>0&&dayAge(erpDay(u.e))<=han,wb=u.ws.length?u.ws[0].w:null,use=ok||!wb,sale=use?u.e.sale:wb.p,list=Math.max(use?u.e.list:wb.l,sale);
   return{code:u.code||u.key,name:wb?wb.n:u.name,list,sale,disc:list-sale,dpct:list?(list-sale)/list:0,ng:u.e?u.e.ng:'',nhom:u.e?u.e.nhom:u.g,hang:u.hang,pr:[],conv:0,pmhV:0,hssv:0,_src:use?'erp':'web',_web:wb?wb.p:0,_day:use?erpDay(u.e):(WEB[u.ws[0].s]||{}).date,_im:u.im,_g:u.g,
     ...(use?{promo:u.e.promo,kmPr:u.e.pr,kmHs:u.e.hssv,thucu:u.e.thucu}:u.e&&!wb.pt&&dayAge(erpDay(u.e))<=7&&!TGG.test(u.e.promo||'')?{promo:u.e.promo}:{})};
 }
@@ -3632,13 +3703,13 @@ function wPosts(items,pg){
 async function wPost(){
   if(S.wbusy)return;const it=[...S.wsel].map(k=>{const u=uByKey(k);return u&&Object.assign(toPost(u),{_key:k})}).filter(Boolean);if(!it.length)return;
   const co=fbOk(),nhieu=fbNh(),{T,le}=chiaTrang(it),viec=[];let cu=0;
-  for(const v of T.values()){v.sig='now|'+v.its.map(p=>p.code+p.sale).sort().join(',');if(SENT[v.sig]&&Date.now()-SENT[v.sig].at>=36e5)delete SENT[v.sig];daDang(v.sig,v.pg.id)?cu++:viec.push(v)}
+  for(const v of T.values()){v.sig='now|'+v.its.map(p=>p.code+p.sale).sort().join(',');if(SENT[v.sig]&&Date.now()-SENT[v.sig].at>=36e5){delete SENT[v.sig];sentSave()}daDang(v.sig,v.pg.id)?cu++:viec.push(v)}
   if(co&&!viec.length&&!le.length)return toast('Bài này vừa đăng trong vòng 1 giờ, tool không đăng lại');
   S.wbusy=true;selBar();let msg='';const ids=[],hong=[],xong=new Set(),thieu=new Set();
   try{
     await sanSang([{items:it}]);learnItems(it,1);viec.forEach(v=>v.P=wPosts(v.its,nhieu?v.pg:null));
     const P=S._wp=viec.length?viec.flatMap(v=>v.P):wPosts(co?le:it);
-    for(const v of viec){const p=v.pg;try{const r=await fbNow(v.P,p),id=r.id;r.thieu.forEach(t=>thieu.add(t));ghiDang(v.sig,p.id,id,v.its.map(q=>q.code));ids.push({id,name:nhieu?tenTr(p):p.name||'trang Facebook'});xong.add(p.id)}catch(e){hong.push((nhieu?tenTr(p)+': ':'')+e.message)}}
+    for(const v of viec){const p=v.pg;try{const r=await fbNow(v.P,p),id=r.id;r.thieu.forEach(t=>thieu.add(t));ghiDang(v.sig,p.id,id,v.its.map(q=>q.code));nkGhi({k:v.sig+'|'+id,pg:p.id,tr:tenTr(p),id,t:Date.now(),c:nhomTen(v.P[0]),n:p.nhom||nhomChinh(v.its),ten:v.its.map(tenNgan)});ids.push({id,name:nhieu?tenTr(p):p.name||'trang Facebook'});xong.add(p.id)}catch(e){hong.push((nhieu?tenTr(p)+': ':'')+e.message)}}
     if(ids.length)msg='✅ Đã đăng lên '+ids.map(x=>x.name).join(' · ')+(hong.length||cu||le.length?'. ':'');
     if(cu)msg+=cu+' trang đã đăng đúng các món này trong vòng 1 giờ nên bỏ qua. ';
     if(hong.length)msg+='⚠️ Chưa đăng được: '+hong.join('; ')+(ids.length?'. Bấm đăng lại thì tool chỉ đăng trang còn thiếu.':'. Ảnh và nội dung vẫn giữ ở dưới.')+' ';
@@ -3656,7 +3727,7 @@ const wText=P=>wNhom(P).map(([,L])=>postText({...L[0],items:L.flatMap(x=>x.items
 function postDlg(P,msg,ids){
   const d=$('#pdlg'),mg=isMgr(),L=ids||[];
   d.innerHTML=`<div class="row" style="justify-content:space-between"><h3 style="margin:0">Bài đăng ${P.flatMap(x=>x.items).length} món${wNhom(P).length>1?' · '+wNhom(P).length+' trang':''}</h3><button class="btn ghost sm" data-a="closep">✕</button></div>${msg?`<div class="note ${L.length?'i':''}" style="margin-top:10px">${esc(msg)}${L.map(x=>` · <a href="https://www.facebook.com/${encodeURIComponent(x.id)}" target="_blank" rel="noopener noreferrer">Xem bài${L.length>1?' ở '+esc(x.name):''}</a>`).join('')}</div>`:''}
-  <div class="row" style="margin:12px 0"><button class="btn" data-ax="wshare">📤 Chia sẻ</button><button class="btn ghost" data-ax="wdl">⬇ Tải ảnh</button><button class="btn ghost" data-ax="wcopy">📋 Chép nội dung</button>${mg?'<button class="btn ghost" data-ax="wedit">✎ Sửa ở tab Bài đăng</button>':''}</div>
+  <div class="row" style="margin:12px 0"><button class="btn" data-ax="wshare">📤 Chia sẻ</button><button class="btn ghost" data-ax="wdl">⬇ Tải ảnh</button><button class="btn ghost" data-ax="wcopy">📋 Chép nội dung</button>${mg?'<button class="btn ghost" data-ax="wedit">✎ Sửa ở tab Bài đăng</button>':''}</div>${mg&&S.hasDir.anh?'<p class="muc" style="margin:0 0 10px">📁 Ảnh tool làm cũng tự lưu vào thư mục ảnh truyền thông khi đăng hoặc tải.</p>':''}
   ${!L.length&&!fbOk()&&mg?'<p class="muc" style="margin:0 0 10px">Chưa nối Facebook nên tool chưa tự đăng. Nối một lần ở cuối tab 🚀 Tự động, sau đó nút này đăng thẳng lên trang.</p>':''}
   ${wNhom(P).map(([t,Q])=>`${t?`<h4 style="margin:14px 0 8px">→ ${esc(t)} <span class="muc">${Q.flatMap(x=>x.items).length} món</span></h4>`:''}<div style="display:flex;gap:14px;flex-wrap:wrap">${anhHtml(Q)}<pre style="flex:1;min-width:240px;white-space:pre-wrap;font:inherit;margin:0">${esc(wText(Q))}</pre></div>`).join('')}`;
   if(!d.open)d.showModal();
@@ -3755,15 +3826,237 @@ document.addEventListener('submit',ev=>{if(ev.target.id!=='erpf')return;ev.preve
 document.addEventListener('click',ev=>{if(ev.target.closest('[data-ax=erpget]'))erpLoad(true)});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-erpLast>6e5&&!ERPS.ask)erpLoad(false)});
 
+/* ========== Reel từ page chính thức ==========
+   Tool chia sẻ đường dẫn reel của page chính thức lên trang của siêu thị, lời viết riêng. Không tải video về, không đăng lại video.
+   Danh sách chung: data/reel.json trên kho giaweb. Thêm tay: dán link ở mục 🎬 Reel. */
+const rlDoc=()=>{let o={};try{o=JSON.parse(localStorage.getItem('pt_reel')||'{}')}catch(e){}return Object.assign({n:1,them:[],bo:{},da:{}},o)};
+let RL=rlDoc(),RLF=null;
+const rlSave=()=>{const lim=isoL(Date.now()-45*864e5);for(const k in RL.da)if(RL.da[k]<lim)delete RL.da[k];try{localStorage.setItem('pt_reel',JSON.stringify(RL))}catch(e){}};
+const RLT={apple:['topzone.vn','TopZone'],dd:['thegioididongcom','Thế Giới Di Động'],dm:['dienmayxanhcom','Điện Máy Xanh']},RLG={apple:['12:00','21:00'],dd:['18:00','10:30'],dm:['15:00','18:30']};
+const RLC={apple:'Bạn muốn cầm thử, so màu hay hỏi trả góp thì ghé quầy TopZone 351 Nguyễn Hữu Thọ.',dd:'Ghé 351 Nguyễn Hữu Thọ để dùng thử và được tư vấn món hợp nhu cầu của bạn.',dm:'Bạn cần tư vấn món nào cho nhà mình, nhắn tin cho shop hoặc ghé 351 Nguyễn Hữu Thọ.'};
+async function reelLoad(){
+  RLF=await kvGet('reel')||RLF;const base=(AUTO.webUrl||'').replace(/\/?$/,'/');if(!/^(https:\/\/|http:\/\/127\.0\.0\.1)/.test(base))return;
+  try{const r=await fetch(base+'reel.json?t='+Date.now());if(r.ok){const j=await r.json();if(Array.isArray(j.items)){RLF=j;await kvPut('reel',j)}}}catch(e){}
+}
+const rlUrl=id=>'https://www.facebook.com/reel/'+id+'/';
+/* Reel còn dùng được: chưa hết hạn, chưa bỏ, chưa đăng trong 30 ngày. Cái sắp hết hạn đăng trước, rồi tới link tự dán, rồi danh sách chung */
+function rlCon(nt,date){
+  const co=new Set(),L=[...RL.them.map(r=>({...r,tay:1})),...((RLF&&RLF.items)||[]).map(r=>({...r,u:rlUrl(r.id)}))],lim=isoL(Date.parse(date+'T12:00')-30*864e5);
+  return L.filter(r=>r.nt===nt&&/^https:\/\/(www\.facebook\.com|fb\.watch)\//.test(r.u||'')&&!co.has(r.id)&&co.add(r.id)&&!RL.bo[r.id]&&!(RL.da[r.id]>=lim)&&!(r.het&&r.het<date)).map((r,i)=>[r,i])
+    .sort(([a,i],[b,j])=>(a.het||'9').localeCompare(b.het||'9')||i-j).map(x=>x[0]);
+}
+/* Reel của một ngày, mỗi trang RL.n cái: {k khóa, p trang, t giờ, r reel} */
+function reelNgay(date){
+  const R=[],dung=new Set(),tim=id=>[...RL.them,...((RLF&&RLF.items)||[]).map(r=>({...r,u:rlUrl(r.id)}))].find(r=>r.id===id);if(!RL.n)return R;
+  for(const p of fbOn()){const nt=RLT[p.nhom]?p.nhom:RLT[nhomMac(p)]?nhomMac(p):'dd';for(let i=0;i<RL.n;i++){const k='reel|'+date+'|'+p.id+'|'+i;let r;
+    if(SENT[k])r=tim((SENT[k].codes||[])[0])||{id:'',ten:'Reel đã hẹn',u:rlUrl('')};else{r=rlCon(nt,date).find(x=>!dung.has(x.id));if(r)dung.add(r.id)}
+    R.push({k,p,nt,t:new Date(date+'T'+RLG[nt][i]+':00').getTime(),r})}}
+  return R.sort((a,b)=>a.t-b.t);
+}
+const reelText=(r,nt)=>`🎬 ${r.ten}\n\n${r.loi||RLC[nt]}\n💬 Nhắn tin cho shop để hỏi giá và hàng còn hôm nay.\n\n${dcBai()}\n\n${NTAG[nt]}`;
+async function reelGui({k,p,nt,r},when){
+  const nk={k,pg:p.id,tr:tenTr(p),t:when||Date.now(),l:'reel',c:'Reel',n:nt,ten:[r.ten]};
+  try{const j=await fbSend(p,'/feed',{message:reelText(r,nt),link:r.u,...(when?{published:'false',scheduled_publish_time:String(Math.floor(when/1000)),unpublished_content_type:'SCHEDULED'}:{published:'true'})});
+    ghiDang(k,p.id,j.id,[r.id]);RL.da[r.id]=isoL(nk.t);rlSave();nkGhi({...nk,id:j.id});return j.id}
+  catch(e){nkGhi({...nk,loi:e.message});throw e}
+}
+function vReel(){
+  const d=todayISO(),hang='display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px',o='border:1px solid var(--line);border-radius:10px;padding:9px 10px;font:inherit;background:transparent;color:inherit;box-sizing:border-box;',T=Object.keys(RLT),con=T.map(n=>rlCon(n,d));
+  return fold('reel','🎬 Reel từ page chính thức <span class="muc">(còn '+con.reduce((a,c)=>a+c.length,0)+' reel chưa đăng)</span>',`
+  <p style="margin:10px 0 0">Tool chia sẻ reel của page chính thức lên trang tương ứng, kèm lời và địa chỉ 351. Reel cũ sau 30 ngày mới dùng lại.</p>
+  <div style="${hang}"><label>Mỗi trang mỗi ngày <select data-rln="1" style="width:auto">${[0,1,2].map(n=>`<option value="${n}" ${RL.n===n?'selected':''}>${n?n+' reel':'không đăng reel'}</option>`).join('')}</select></label><span class="muc">${T.map(n=>RLT[n][1]+' '+RLG[n].slice(0,RL.n||1).join(', ')).join(' · ')}</span></div>
+  <h4 style="margin:16px 0 0">➕ Thêm reel</h4><p class="muc" style="margin:6px 0 0">Mở page, chép link reel rồi dán vào đây. Nhiều link thì mỗi link một dòng.</p>
+  <div style="${hang}">${T.map(n=>`<a class="btn ghost sm" href="https://www.facebook.com/${RLT[n][0]}/reels/" target="_blank" rel="noopener noreferrer">Reel ${RLT[n][1]} ↗</a>`).join('')}</div>
+  <div style="${hang}"><textarea id="rllink" rows="2" placeholder="https://www.facebook.com/reel/…" style="${o}flex:1 1 260px;min-width:0"></textarea></div>
+  <div style="${hang}"><input id="rlten" placeholder="Tên reel, ví dụ: iPhone 18 Pro Max trả chậm 0%" style="${o}flex:1 1 220px;min-width:0"><select id="rlnt" style="width:auto">${T.map(n=>`<option value="${n}">${RLT[n][1]}</option>`).join('')}</select><button class="btn sm" data-ax="rladd">Thêm</button></div>
+  ${T.map((n,i)=>`<details style="margin-top:12px"><summary><b>${RLT[n][1]}</b> <span class="${con[i].length<3?'upc':'muc'}">còn ${con[i].length} reel${con[i].length<3?', nên thêm':''}</span></summary>${con[i].map(r=>`<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:13.5px"><span style="flex:1;min-width:0">${esc(r.ten)}${r.het?` <span class="muc">đến ${dmy(r.het)}</span>`:''}</span><a href="${esc(r.u)}" target="_blank" rel="noopener noreferrer">Xem ↗</a><button class="btn ghost sm" title="Không dùng reel này" data-ax="rlbo" data-id="${esc(r.id)}">✕</button></div>`).join('')||'<p class="muc">Hết reel mới.</p>'}</details>`).join('')}
+  ${Object.keys(RL.bo).length?`<p class="muc" style="margin:10px 0 0">Đã bỏ ${Object.keys(RL.bo).length} reel. <button class="btn ghost sm" data-ax="rlla">Lấy lại hết</button></p>`:''}`);
+}
+function reelThem(txt,ten,nt){
+  let n=0;const co=new Set([...RL.them,...((RLF&&RLF.items)||[])].map(r=>r.id)),L=String(txt).match(/https?:\/\/[^\s,]+/g)||[];
+  for(const u0 of L){let u;try{u=new URL(u0)}catch(e){continue}if(!/(^|\.)facebook\.com$|^fb\.watch$/.test(u.hostname))continue;
+    const m=u.pathname.match(/\/(?:reel|videos)\/(?:[^/]+\/)?(\d{6,})/)||(u.searchParams.get('v')||'').match(/^(\d{6,})$/),t=u.pathname.match(/^\/share\/[rv]\/[\w-]+/),id=m?m[1]:t?t[0]:u.hostname==='fb.watch'?u.pathname:'';
+    if(!id||co.has(id))continue;co.add(id);RL.them.unshift({id,nt,ten:ten||'Video mới từ '+RLT[nt][1],u:m?rlUrl(m[1]):'https://'+(u.hostname==='fb.watch'?'fb.watch':'www.facebook.com')+u.pathname});delete RL.bo[id];n++}
+  if(n)rlSave();return n;
+}
+
+/* ========== Tự lưu ảnh tool làm vào thư mục Dropbox ==========
+   Tên file: ngày giờ - nhóm hàng - tên sản phẩm. Chưa có quyền ghi thì giữ tạm trong máy, bấm một lần là lưu hết. */
+let ANHQ=[],ANHP=Promise.resolve();
+const tenFile=t=>String(t).replace(/ · /g,', ').replace(/\/ ?/g,'-').replace(/[\\:*?"<>|\s]+/g,' ').trim(),tenNgan=p=>monAnh(p).ten.replace(/,? (viền|dây) (nhôm|titan|thép|cao su|silicone|vải|thể thao|milan).*$/i,'').trim();
+/* Nhóm hàng của một bài: tên nhóm trong lịch, hoặc nhóm chung của các món */
+function nhomTen(x){
+  if(['apple','phone','acc','lap','dm'].includes(x.cat))return PCAT[x.cat][0].replace(/ · /g,', ');if(String(x.cat).startsWith('sl:'))return x.cat.slice(3);
+  const g=[...new Set(x.items.map(p=>p._g||gnU(p)))];return g.length===1?g[0]:(NHT[x.nt||nhomChinh(x.items)]||'Nhiều nhóm').replace(/^\S+ /,'');
+}
+function tenAnh(date,gio,nhom,ten,so){
+  let t='',n=0;for(const x of ten){const c=tenFile(x);if(!c)continue;if(t&&(t+', '+c).length>105)break;t+=(t?', ':'')+c.slice(0,105);n++}
+  return[date+' '+gio.replace(':','h'),tenFile(nhom),t+(ten.length>n?' và '+(ten.length-n)+' món':''),so||''].filter(Boolean).join(' - ')+'.png';
+}
+const gioNay=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+/* a: một ảnh trong bộ B của bài P. Chỉ lưu ảnh tool vẽ (ảnh giá, ảnh khuyến mãi), không lưu ảnh gốc của hãng */
+function luuBo(P,B,a,b){
+  if(!a.x||!b)return;const x=P[0],i=B.L.indexOf(a)+1;P._g=P._g||gioNay();
+  luuAnh([{n:tenAnh(x.date||todayISO(),/^\d\d:\d\d$/.test(x.time||'')?x.time:P._g,nhomTen({...x,items:a.x.items}),a.x.items.map(tenNgan),B.L.length>1?i:0),b}]);
+}
+function luuPoster(b){
+  const s=S.pst,p=s.src==='hero'?cur().find(q=>q.code===s.hero):null,L=p?[p]:posterItems().it.map(o=>({...o.p,name:o.name}));if(!L.length||!b)return;
+  const g=[...new Set(L.map(q=>q._g||gnU(q)))];luuAnh([{n:tenAnh(todayISO(),gioNay(),g.length===1?g[0]:'Nhiều nhóm',L.map(tenNgan)),b}]);
+}
+async function anhDir(ask){const h=await kvGet('dir_anh');if(!h)return null;try{let p=await h.queryPermission({mode:'readwrite'});if(p!=='granted'&&ask)p=await h.requestPermission({mode:'readwrite'});return p==='granted'?h:null}catch(e){return null}}
+const anhGhi=async(h,L)=>{for(const{n,b}of L){const w=await(await h.getFileHandle(n,{create:true})).createWritable();await w.write(b);await w.close()}};
+function luuAnh(L){
+  if(!L.length||!window.showDirectoryPicker||!isMgr())return ANHP;
+  return ANHP=ANHP.then(async()=>{
+    const h=await anhDir(false);if(h)try{await anhGhi(h,L);S.anhLuu=(S.anhLuu||0)+L.length;S.anhLoi='';return}catch(e){S.anhLoi=e.name==='NotFoundError'?'không thấy thư mục, chọn lại':e.message}
+    const M=new Map([...(await kvGet('anh_cho')||[]),...L].map(x=>[x.n,x]));ANHQ=[...M.values()].slice(-80);await kvPut('anh_cho',ANHQ);tzBar();
+  }).catch(e=>console.error(e));
+}
+/* Bấm nút: chọn thư mục hoặc cấp quyền, rồi ghi hết ảnh đang chờ */
+async function anhXa(chon){
+  if(!window.showDirectoryPicker)return toast('Máy này không lưu thẳng vào thư mục được, dùng Chrome hoặc Edge trên máy tính');
+  try{
+    let h=chon?null:await kvGet('dir_anh');if(!h){h=await showDirectoryPicker({id:'tz-anh',mode:'readwrite'});await kvPut('dir_anh',h);S.hasDir.anh=h.name}
+    if(!await anhDir(true))return toast('Chưa được phép ghi vào thư mục');
+    await(ANHP=ANHP.then(async()=>{const L=await kvGet('anh_cho')||[];await anhGhi(h,L);ANHQ=[];await kvPut('anh_cho',[]);S.anhLoi='';S.anhLuu=(S.anhLuu||0)+L.length;toast('Thư mục "'+h.name+'"'+(L.length?': đã lưu '+L.length+' ảnh':' đã sẵn sàng, từ giờ ảnh tự lưu vào đây'))}));
+  }catch(e){ANHP=Promise.resolve();if(e.name!=='AbortError')toast('Chưa lưu được: '+e.message)}
+  render(true);
+}
+function vLuu(){
+  if(!window.showDirectoryPicker)return'';const c=S.hasDir.anh;
+  return`<section class="card"><div class="sec-h"><h2>📁 Tự lưu ảnh</h2><button class="btn ${c?'ghost ':''}sm" data-ax="anhdir">${c?'Đổi thư mục':'Chọn thư mục'}</button></div>
+  <p style="margin:0">${c?`Ảnh tool làm tự lưu vào thư mục <b>${esc(c)}</b>${S.anhLuu?', đã lưu '+S.anhLuu+' ảnh từ lúc mở tool':''}.`:'Chọn một lần thư mục <b>10 Truyền Thông › 01 Anh Truyền Thông</b> trong Dropbox. Từ đó, ảnh nào tool làm để đăng, hẹn giờ hoặc tải về đều tự lưu vào đó.'}${S.anhLoi?` <span class="upc">${esc(S.anhLoi)}</span>`:''}</p>
+  ${ANHQ.length?`<p style="margin:8px 0 0">Đang giữ tạm ${ANHQ.length} ảnh. <button class="btn sm" data-ax="anhxa">Lưu vào thư mục</button></p>`:''}
+  <p class="muc" style="margin:8px 0 0">Tên file: <b>2026-12-23 09h00 - Apple - AirPods 4, Apple Watch SE 3 - 2.png</b>. Sắp theo tên là ra đúng thứ tự ngày. Chrome hỏi quyền thì chọn "Cho phép mỗi lần truy cập" để khỏi hỏi lại.</p></section>`;
+}
+
+/* ========== Kết quả đăng bài: báo cáo ngày, tổng kết tuần ==========
+   NK: nhật ký bài do tool đăng, giữ 130 ngày trên máy này. kq: số đọc được từ Facebook (rx thích, cm bình luận, sh chia sẻ, vw lượt xem) */
+let NK=[],NKP=Promise.resolve(),KQB=false;S.kq={v:'ngay',d:''};S.kqLoi={};
+const isoL=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')},congNgay=(d,n)=>isoL(new Date(d+'T12:00:00').getTime()+n*864e5),dauTuan=d=>congNgay(d,-((new Date(d+'T12:00:00').getDay()+6)%7));
+const nkSua=fn=>NKP=NKP.then(async()=>{const L=await kvGet('nk_dang')||NK,lim=Date.now()-130*864e5;NK=(fn(L)||L).filter(r=>r.t>lim);await kvPut('nk_dang',NK)}).catch(e=>console.error(e));
+const nkGhi=r=>nkSua(L=>[...L.filter(x=>!(x.k===r.k&&x.pg===r.pg&&(x.loi||r.id===x.id))),r]);
+const mucTieu=d=>cuoiTuan(d)?7:5;
+/* Đọc số liệu các bài 8 ngày gần đây. Không gửi gì khác ngoài mã bài; tự chạy tối đa 2 giờ một lần */
+async function docKQ(manual){
+  const PG=new Map(fbPs().filter(p=>p.token).map(p=>[p.id,p]));if(KQB||!PG.size)return;let at=0;try{at=+localStorage.getItem('pt_kqat')||0}catch(e){}
+  if(!manual&&Date.now()-at<72e5)return;const nay=Date.now(),can=NK.filter(r=>r.id&&!r.loi&&PG.has(r.pg)&&r.t<nay-3e5&&(nay-r.t<8*864e5||!r.kq)&&!(r.kq&&r.kq.mat));
+  if(!can.length){if(manual)toast('Chưa có bài nào đã tới giờ đăng');return}
+  KQB=true;S.kqLoi={};if(S.tab==='kq')render(true);const E=encodeURIComponent,M=new Map();
+  const g=async(p,q)=>(await fetch(AUTO.fbBase+'/'+q+(q.includes('?')?'&':'?')+'access_token='+E(p.token))).json();
+  /* hỏi gộp 25 bài một lần; cả gói lỗi (một bài đã xoá chẳng hạn) thì hỏi từng bài */
+  const hoi=async(p,ids,f)=>{const R={};for(let i=0;i<ids.length;i+=25){const G=ids.slice(i,i+25),j=await g(p,'?ids='+G.map(E).join(',')+'&fields='+E(f));if(!j.error){Object.assign(R,j);continue}for(const id of G)R[id]=await g(p,E(id)+'?fields='+E(f))}return R};
+  const DU='is_published,permalink_url,shares,reactions.summary(total_count).limit(0),comments.summary(total_count).limit(0)';
+  try{
+    for(const[pid,p]of PG){const L=can.filter(r=>r.pg===pid);if(!L.length)continue;
+      try{
+        /* bài một ảnh: Facebook trả mã ảnh, phải đổi ra mã bài */
+        const A=L.filter(r=>!r.id2&&!/_/.test(r.id));if(A.length){const R=await hoi(p,A.map(r=>r.id),'page_story_id');A.forEach(r=>{const x=R[r.id];if(x&&x.page_story_id)r.id2=x.page_story_id})}
+        const ma=r=>r.id2||r.id,R=await hoi(p,L.map(ma),DU),hong=L.filter(r=>(R[ma(r)]||{error:1}).error);
+        const mat=e=>e&&(e.error_subcode===33||/does not exist|cannot be loaded/i.test(e.message||''));
+        for(const r of hong){const e=(R[ma(r)]||{}).error;if(mat(e))continue;const x=await g(p,E(ma(r))+'?fields=permalink_url,shares');if(!x.error){x.nua=1;R[ma(r)]=x}}
+        let V={};if(!(p.kx>nay-7*864e5)){try{const I=L.filter(r=>!(R[ma(r)]||{error:1}).error).map(ma);for(let i=0;i<I.length&&!V.error;i+=25)Object.assign(V,await g(p,'?ids='+I.slice(i,i+25).map(E).join(',')+'&fields='+E('insights.metric(post_media_view).period(lifetime)')))}catch(e){V={error:1}}if(V.error){p.kx=nay;fbSave();V={}}else if(p.kx){delete p.kx;fbSave()}}
+        for(const r of L){const x=R[ma(r)]||{},o={at:nay},n=f=>x[f]&&x[f].summary?+x[f].summary.total_count||0:null;
+          if(x.error){if(mat(x.error))o.mat=1;else{S.kqLoi[tenTr(p)]=x.error.message||'không đọc được';continue}}
+          else{o.x=x.is_published===false?0:1;o.rx=n('reactions');o.cm=n('comments');o.sh=x.shares?+x.shares.count||0:0;if(x.nua)o.nua=1;const v=(((V[ma(r)]||{}).insights||{}).data||[]).find(z=>z.name==='post_media_view');if(v&&v.values&&v.values[0])o.vw=+v.values[0].value||0;r.l2=x.permalink_url}
+          M.set(r.pg+r.id,{kq:o,id2:r.id2,lk:r.l2})}
+      }catch(e){S.kqLoi[tenTr(p)]=e.message}}
+    await nkSua(L=>{for(const r of L){const x=M.get(r.pg+r.id);if(x){if(x.kq.vw==null&&r.kq&&r.kq.vw!=null)x.kq.vw=r.kq.vw;r.kq=x.kq;if(x.id2)r.id2=x.id2;if(x.lk)r.lk=x.lk}}});
+    if(M.size)try{localStorage.setItem('pt_kqat',String(nay))}catch(e){}
+    if(manual)toast(M.size?'Đã đọc kết quả '+M.size+' bài':'Chưa đọc được kết quả');
+  }finally{KQB=false;if(S.tab==='kq')render(true);else tzBar()}
+}
+/* Cộng một khoảng ngày [a, b] */
+const kqDiem=r=>r.kq&&!r.kq.mat?(r.kq.rx||0)+(r.kq.cm||0)+(r.kq.sh||0):0;
+function tongKet(a,b){
+  const nay=Date.now(),L=NK.filter(r=>{const d=isoL(r.t);return d>=a&&d<=b}).sort((x,y)=>x.t-y.t),ok=L.filter(r=>r.id&&!r.loi),len=ok.filter(r=>r.t<=nay&&!(r.kq&&(r.kq.x===0||r.kq.mat))),cho=ok.filter(r=>r.t>nay),chua=ok.filter(r=>r.t<=nay&&r.kq&&r.kq.x===0),mat=ok.filter(r=>r.kq&&r.kq.mat);
+  const t=(f,Q)=>{const X=(Q||len).filter(r=>r.kq&&r.kq[f]!=null);return X.length?X.reduce((s,r)=>s+r.kq[f],0):null};
+  const gom=f=>{const M=new Map();for(const r of len){const k=f(r),o=M.get(k)||{k,n:0,d:0,c:0};o.n++;if(r.kq){o.c++;o.d+=kqDiem(r)}M.set(k,o)}return[...M.values()].map(o=>({...o,tb:o.c?o.d/o.c:null})).sort((x,y)=>(y.tb??-1)-(x.tb??-1))};
+  return{a,b,L,len,cho,chua,mat,loi:L.filter(r=>r.loi),sp:len.filter(r=>r.l!=='reel').length,reel:len.filter(r=>r.l==='reel').length,rx:t('rx'),cm:t('cm'),sh:t('sh'),vw:t('vw'),doc:len.filter(r=>r.kq).length,gom,top:len.filter(r=>kqDiem(r)>0).sort((x,y)=>kqDiem(y)-kqDiem(x)).slice(0,3)};
+}
+const so=n=>n==null?'–':fmt(n),tenBai=r=>(r.l==='reel'?'🎬 ':'')+(r.ten||[]).slice(0,2).join(', ')+((r.ten||[]).length>2?' và '+(r.ten.length-2)+' món':''),kqLink=r=>r.lk||'https://www.facebook.com/'+encodeURIComponent(r.id2||r.id);
+/* Gợi ý chỉ rút ra khi mỗi bên có từ 3 bài đã đọc được số và chênh rõ */
+function kqGoiY(T){
+  const G=[],ss=(L,noi)=>{L=L.filter(x=>x.c>=3);if(L.length<2)return;const a=L[0],z=L[L.length-1];if(a.tb>=1&&a.tb>=z.tb*1.5)G.push(noi(a,z))},d1=n=>n.toLocaleString('vi-VN',{maximumFractionDigits:1});
+  ss(T.gom(r=>r.c),(a,z)=>`Nhóm ${a.k} được ${d1(a.tb)} tương tác mỗi bài, nhóm ${z.k} được ${d1(z.tb)}. Có thể đổi một giờ của nhóm ${z.k} sang ${a.k}.`);
+  ss(T.gom(r=>gioPhut(r.t)),(a,z)=>`Giờ ${a.k} tốt nhất (${d1(a.tb)} tương tác mỗi bài), giờ ${z.k} thấp nhất (${d1(z.tb)}).`);
+  ss(T.gom(r=>r.l==='reel'?'Reel':'Bài ảnh'),(a,z)=>`${a.k} hiệu quả hơn ${z.k.toLowerCase()}: ${d1(a.tb)} so với ${d1(z.tb)} tương tác mỗi bài.`);
+  if(T.loi.length)G.push(T.loi.length+' lần đăng bị lỗi, xem lý do ở phần Bài lỗi.');
+  return G;
+}
+const mucTuan=(a,b)=>{const dau=isoL(Math.min(Date.now(),...NK.map(r=>r.t)));let n=0;for(let d=a;d<=b;d=congNgay(d,1))if(d>=dau&&d<=todayISO())n+=mucTieu(d);return n};
+function bcText(v,d){
+  const tuan=v==='tuan',a=tuan?dauTuan(d):d,b=tuan?congNgay(a,6):d,T=tongKet(a,b),K=[`👍 ${so(T.rx)} thích`,`💬 ${so(T.cm)} bình luận`,`↗ ${so(T.sh)} chia sẻ`,T.vw!=null?`👁 ${so(T.vw)} lượt xem`:''].filter(Boolean).join(' · ');
+  let t=tuan?`📊 TỔNG KẾT TUẦN ${dmy(a)} – ${dmy(b)}\n`:`📊 BÁO CÁO ĐĂNG BÀI ${dmy(d)}\n`;
+  t+=`Đã lên: ${T.sp}/${tuan?mucTuan(a,b):mucTieu(d)} bài sản phẩm, ${T.reel} reel\n${T.doc?K:'Chưa đọc được số tương tác'}\n`;
+  if(tuan){const C=tongKet(congNgay(a,-7),congNgay(a,-1));if(C.len.length)t+=`Tuần trước: ${C.sp} bài, ${C.reel} reel · 👍 ${so(C.rx)} · 💬 ${so(C.cm)} · ↗ ${so(C.sh)}\n`;t+='\nTheo trang:\n'+(T.gom(r=>r.tr).map(x=>`• ${x.k}: ${x.n} bài, ${fmt(x.d)} tương tác`).join('\n')||'• chưa có bài')+'\n'}
+  else t+='\n'+T.len.map(r=>`• ${gioPhut(r.t)} ${r.tr}: ${tenBai(r)}${r.kq&&!r.kq.mat?` (👍 ${so(r.kq.rx)} 💬 ${so(r.kq.cm)} ↗ ${so(r.kq.sh)})`:''}`).join('\n')+(T.len.length?'\n':'');
+  if(T.top.length)t+=`\n🏆 Bài tốt nhất: ${tenBai(T.top[0])} (${T.top[0].tr}, ${fmt(kqDiem(T.top[0]))} tương tác)\n`;
+  if(T.chua.length)t+=`\n⚠️ ${T.chua.length} bài tới giờ mà chưa lên\n`;if(T.loi.length)t+='\n⚠️ Lỗi: '+T.loi.map(r=>`${gioPhut(r.t)} ${r.tr}: ${r.loi}`).join('; ')+'\n';
+  const G=tuan?kqGoiY(T):[];if(G.length)t+='\n💡 '+G.join('\n💡 ')+'\n';return t.trim();
+}
+function vKQ(){
+  const tuan=S.kq.v==='tuan',nay=todayISO(),d=S.kq.d||nay,a=tuan?dauTuan(d):d,b=tuan?congNgay(a,6):d,T=tongKet(a,b),C=tuan?tongKet(congNgay(a,-7),congNgay(a,-1)):tongKet(congNgay(d,-1),congNgay(d,-1)),muc=tuan?mucTuan(a,b):mucTieu(d),truoc=tuan?'tuần trước':'hôm trước';
+  const o=(l,v,s,c)=>`<div class="kpi ${c||''}"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s||'&nbsp;'}</div></div>`,sv=f=>C[f]!=null?truoc+' '+so(C[f]):'';
+  let h=head('📊 Kết quả đăng bài','Bài do tool đăng hoặc hẹn trên máy này. Số thích, bình luận, chia sẻ đọc từ Facebook.');
+  h+=`<div class="row no-print" style="gap:8px;flex-wrap:wrap;margin-bottom:14px"><div class="seg"><button class="${tuan?'':'on'}" data-ax="kqv" data-k="ngay">Báo cáo ngày</button><button class="${tuan?'on':''}" data-ax="kqv" data-k="tuan">Tổng kết tuần</button></div>
+  <button class="btn ghost sm" data-ax="kqd" data-k="-1" aria-label="Lùi">◀</button><b>${tuan?dmy(a)+' – '+dmy(b):(d===nay?'Hôm nay ':d===congNgay(nay,-1)?'Hôm qua ':'')+dmy(d)}</b><button class="btn ghost sm" data-ax="kqd" data-k="1" aria-label="Tới">▶</button>
+  <button class="btn sm" data-ax="kqdoc" ${KQB?'disabled':''}>${KQB?'Đang đọc…':'🔄 Đọc từ Facebook'}</button><button class="btn ghost sm" data-ax="kqcopy">📋 Chép báo cáo</button></div>`;
+  if(!NK.length)return h+empty('Chưa có bài nào được ghi','Từ bản này, bài nào tool đăng hoặc hẹn giờ đều được ghi lại ở đây. Hẹn bài ở tab 🚀 Tự động.');
+  h+=`<div class="kpis" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))">${o('Bài sản phẩm',`${T.sp}<span class="muc" style="font-size:16px">/${muc}</span>`,T.cho.length?T.cho.length+' bài đang chờ giờ':T.sp<muc?'thiếu '+(muc-T.sp)+' bài':'đủ bài',T.sp>=muc?'dn':'')}${o('Reel',T.reel,sv('reel'))}${o('Thích',so(T.rx),sv('rx'))}${o('Bình luận',so(T.cm),sv('cm'))}${o('Chia sẻ',so(T.sh),sv('sh'))}${T.vw!=null?o('Lượt xem',so(T.vw),sv('vw')):''}</div>`;
+  for(const n in S.kqLoi)h+=`<div class="note">Chưa đọc được số của ${esc(n)}: ${esc(S.kqLoi[n])}</div>`;
+  if(T.len.length&&T.len.some(r=>r.kq&&r.kq.nua))h+='<div class="note">Facebook chưa cho token này đọc số thích và bình luận của vài bài, nên các bài đó chỉ có số chia sẻ.</div>';
+  if(T.chua.length)h+=`<div class="note">⚠️ ${T.chua.length} bài tới giờ mà chưa lên trang: ${esc(T.chua.map(r=>gioPhut(r.t)+' '+r.tr).join(', '))}. Mở Meta Business Suite để xem.</div>`;
+  if(tuan){
+    const N=[...Array(7)].map((_,i)=>congNgay(a,i)),D=N.map(x=>tongKet(x,x)),mx=Math.max(1,...D.map(x=>x.len.reduce((s,r)=>s+kqDiem(r),0))),TH=['T2','T3','T4','T5','T6','T7','CN'];
+    const bang=(ti,cot,L,sao)=>`<section class="card"><div class="sec-h"><h2>${ti}</h2></div>${L.length?`<div class="tw" style="max-height:none"><table><thead><tr><th>${cot}</th><th class="num">Số bài</th><th class="num">Tương tác</th><th class="num">Trung bình</th></tr></thead><tbody>${L.map(x=>`<tr><td>${esc(sao?sao(x.k):x.k)}</td><td class="num">${x.n}</td><td class="num">${x.c?fmt(x.d):'–'}</td><td class="num"><b>${x.tb==null?'–':x.tb.toLocaleString('vi-VN',{maximumFractionDigits:1})}</b></td></tr>`).join('')}</tbody></table></div>`:'<p class="muc">Chưa có bài.</p>'}</section>`;
+    h+=`<section class="card"><div class="sec-h"><h2>Từng ngày</h2></div><div class="tw" style="max-height:none"><table><thead><tr><th>Ngày</th><th class="num">Bài</th><th class="num">Reel</th><th style="width:40%">Tương tác</th></tr></thead><tbody>${D.map((x,i)=>{const t=x.len.reduce((s,r)=>s+kqDiem(r),0);return`<tr><td><a href="#" data-ax="kqngay" data-k="${N[i]}">${TH[i]} ${dm(N[i])}</a></td><td class="num">${N[i]>nay&&!x.len.length?(x.cho.length?x.cho.length+' chờ':'–'):x.sp+'/'+mucTieu(N[i])}</td><td class="num">${x.reel||'–'}</td><td><div style="display:flex;gap:8px;align-items:center"><span style="flex:1;height:8px;border-radius:4px;background:var(--line);overflow:hidden"><i style="display:block;height:100%;width:${Math.round(t/mx*100)}%;background:#2563EB"></i></span><b style="min-width:34px;text-align:right">${x.doc?fmt(t):'–'}</b></div></td></tr>`}).join('')}</tbody></table></div></section>`;
+    const G=kqGoiY(T);h+=`<section class="card"><div class="sec-h"><h2>💡 Gợi ý cho tuần tới</h2></div>${G.length?`<ul style="margin:0 0 0 18px;line-height:1.7">${G.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<p class="muc" style="margin:0">Chưa đủ số liệu để so. Cần ít nhất 3 bài mỗi nhóm đã đọc được số.</p>'}</section>`;
+    h+=bang('Theo trang','Trang',T.gom(r=>r.tr))+bang('Theo nhóm hàng','Nhóm',T.gom(r=>r.c))+bang('Theo giờ đăng','Giờ',T.gom(r=>gioPhut(r.t)));
+    h+=T.top.length?`<section class="card"><div class="sec-h"><h2>🏆 Bài tốt nhất tuần</h2></div>${T.top.map((r,i)=>`<p style="margin:6px 0">${i+1}. <a href="${esc(kqLink(r))}" target="_blank" rel="noopener noreferrer">${esc(tenBai(r))}</a> <span class="muc">${esc(r.tr)} · ${dm(isoL(r.t))} ${gioPhut(r.t)} · ${fmt(kqDiem(r))} tương tác</span></p>`).join('')}</section>`:'';
+  }else{
+    const co=[...T.len,...T.chua,...T.mat,...T.cho].sort((x,y)=>x.t-y.t);
+    h+=`<section class="card"><div class="sec-h"><h2>Từng bài</h2></div>${co.length?`<div class="tw" style="max-height:none"><table><thead><tr><th>Giờ</th><th>Trang</th><th>Nội dung</th><th class="num">Thích</th><th class="num">Bình luận</th><th class="num">Chia sẻ</th>${T.vw!=null?'<th class="num">Lượt xem</th>':''}</tr></thead><tbody>${co.map(r=>{const q=r.kq||{},cho=r.t>Date.now();return`<tr><td>${gioPhut(r.t)}</td><td>${esc(r.tr)}</td><td><span class="muc">${esc(r.c)}</span><br>${cho||q.mat?esc(tenBai(r)):`<a href="${esc(kqLink(r))}" target="_blank" rel="noopener noreferrer">${esc(tenBai(r))}</a>`}${cho?' <span class="muc">· chờ tới giờ</span>':q.mat?' <span class="upc">· đã xoá hoặc không đọc được</span>':q.x===0?' <span class="upc">· chưa lên</span>':''}</td><td class="num">${so(q.rx)}</td><td class="num">${so(q.cm)}</td><td class="num">${so(q.sh)}</td>${T.vw!=null?`<td class="num">${so(q.vw)}</td>`:''}</tr>`}).join('')}</tbody></table></div>`:'<p class="muc">Ngày này tool chưa đăng bài nào.</p>'}</section>`;
+  }
+  if(T.loi.length)h+=`<section class="card"><div class="sec-h"><h2>⚠️ Bài lỗi</h2></div>${T.loi.map(r=>`<p style="margin:6px 0"><b>${dm(isoL(r.t))} ${gioPhut(r.t)}</b> ${esc(r.tr)} · ${esc(tenBai(r))}<br><span class="upc">${esc(r.loi)}</span></p>`).join('')}</section>`;
+  const lan=Math.max(0,...T.L.map(r=>(r.kq||{}).at||0));
+  return h+`<p class="muc">Tương tác = thích + bình luận + chia sẻ.${lan?' Đọc lần cuối '+gioPhut(lan)+' ngày '+dmy(isoL(lan))+'.':''} Tool tự đọc lại khi đang mở, 2 giờ một lần, cho bài trong 8 ngày.${T.vw==null?' Muốn có lượt xem thì khi lấy token thêm quyền read_insights.':''}</p>`;
+}
+/* Thanh nhắc phía trên: báo cáo hôm qua, tổng kết tuần (thứ Hai), ảnh đang chờ lưu */
+document.getElementById('erpbar').insertAdjacentHTML('afterend','<div id="tzbar" class="no-print"></div>');
+document.head.insertAdjacentHTML('beforeend','<style>#tzbar .eb{padding:10px 20px;background:#EFF6FF;color:#1E3A8A;border-bottom:1px solid var(--line);font-size:13.5px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}#tzbar .eb>span{flex:1 1 220px;min-width:0}@media(max-width:700px){#tzbar .eb{padding:10px 12px}}</style>');
+function tzBar(){
+  const b=$('#tzbar');if(!b)return;let h='';
+  if(isMgr()&&S.tab!=='kq'&&NK.length){const q=congNgay(todayISO(),-1),t2=new Date().getDay()===1,k=(t2?'tuan':'ngay')+q;let x='';try{x=localStorage.getItem('pt_kqxem')||''}catch(e){}
+    const T=t2?tongKet(dauTuan(q),q):tongKet(q,q);if(x!==k&&T.L.length)h+=`<div class="eb"><span>📊 <b>${t2?'Tuần trước':'Hôm qua'}</b>: ${T.sp} bài, ${T.reel} reel${T.doc?` · 👍 ${so(T.rx)} · 💬 ${so(T.cm)} · ↗ ${so(T.sh)}`:''}${T.loi.length?` · <b>${T.loi.length} bài lỗi</b>`:''}</span><button class="btn sm" data-ax="kqxem" data-k="${t2?'tuan':'ngay'}|${q}">Xem ${t2?'tổng kết tuần':'báo cáo'}</button><button class="btn ghost sm" data-ax="kqan" data-k="${k}" aria-label="Ẩn">✕</button></div>`}
+  if(isMgr()&&ANHQ.length&&window.showDirectoryPicker)h+=`<div class="eb"><span>📁 ${ANHQ.length} ảnh chờ lưu vào Dropbox${S.hasDir.anh?'':'. Chọn thư mục 10 Truyền Thông › 01 Anh Truyền Thông, chỉ một lần'}</span><button class="btn sm" data-ax="anhxa">${S.hasDir.anh?'Cho phép và lưu':'Chọn thư mục'}</button></div>`;
+  b.innerHTML=h;
+}
+document.addEventListener('click',ev=>{
+  const b=ev.target.closest('[data-ax]');if(!b)return;const a=b.dataset.ax,k=b.dataset.k,id=b.dataset.id;
+  if(a==='kqv'){S.kq.v=k;render(true)}
+  if(a==='kqd'){S.kq.d=congNgay(S.kq.d||todayISO(),(S.kq.v==='tuan'?7:1)*+k);render(true)}
+  if(a==='kqngay'){ev.preventDefault();S.kq={v:'ngay',d:k};render(true);scrollTo(0,0)}
+  if(a==='kqdoc')docKQ(true);
+  if(a==='kqcopy')navigator.clipboard.writeText(bcText(S.kq.v,S.kq.d||todayISO())).then(()=>toast('Đã chép, dán vào Zalo được ngay'),()=>toast('Trình duyệt không cho chép'));
+  if(a==='kqxem'||a==='kqan'){const[v,d]=k.split('|');try{localStorage.setItem('pt_kqxem',a==='kqan'?k:v+d)}catch(e){}if(a==='kqxem'){S.kq={v,d};S.tab='kq';render();scrollTo(0,0)}else tzBar()}
+  if(a==='anhdir')anhXa(true);if(a==='anhxa')anhXa(false);
+  if(a==='rlbo'){RL.bo[id]=1;rlSave();render(true)}if(a==='rlla'){RL.bo={};rlSave();render(true)}
+  if(a==='rladd'){const n=reelThem($('#rllink').value,$('#rlten').value.trim(),$('#rlnt').value);toast(n?'Đã thêm '+n+' reel':'Không thấy link reel mới. Link phải là của facebook.com');if(n){S.fold.reel=true;render(true)}}
+});
+document.addEventListener('change',ev=>{const d=ev.target.dataset||{};if(d.rln){RL.n=+ev.target.value;rlSave();render(true)}});
+
 /* ========== Khởi động ========== */
 (async()=>{
   await dbOpen();
   try{const d=await stGet();if(d){setStock(d);ensureKho()}}catch(e){console.error(e)}
-  S.hasDir.gia=!!(await kvGet('dir_gia'));S.hasDir.ton=!!(await kvGet('dir_ton'));S.hasDir.bk=!!(await kvGet('dir_bk'));
+  S.hasDir.gia=!!(await kvGet('dir_gia'));S.hasDir.ton=!!(await kvGet('dir_ton'));S.hasDir.bk=!!(await kvGet('dir_bk'));S.hasDir.anh=((await kvGet('dir_anh'))||{}).name||'';
+  try{NK=await kvGet('nk_dang')||[];ANHQ=await kvGet('anh_cho')||[];RLF=await kvGet('reel')}catch(e){console.error(e)}
   try{cfgH=await kvGet('dir_cfg');S.hasDir.cfg=!!cfgH}catch(_){}
   try{await kmInit()}catch(e){console.error(e)}
-  S.snaps=await dbAll();try{BC=await kvGet('bc');BCH=(await kvGet('bc_hist'))||[];bcIndex()}catch(e){console.error(e)}if(ONWEB)S.tab='web';afterLoad(true);webInit();erpInit();window.__S=S;window.__ST=ST;window.__WL=WL;window.__addFiles=addFiles;
-  autoSync(false);
+  S.snaps=await dbAll();try{BC=await kvGet('bc');BCH=(await kvGet('bc_hist'))||[];bcIndex()}catch(e){console.error(e)}if(ONWEB)S.tab='web';if(TUDONG&&isMgr())S.tab='auto';afterLoad(true);const cho=Promise.all([webInit(),erpInit(),reelLoad()]);window.__S=S;window.__ST=ST;window.__WL=WL;window.__addFiles=addFiles;
+  await autoSync(false);if(ANHQ.length&&await anhDir(false))anhXa(false);
+  try{await cho}catch(e){console.error(e)}render(true);docKQ(false);tuChay();
 })();
 </script>
 </body>
