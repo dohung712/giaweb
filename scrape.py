@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Quet gia thegioididong.com va dienmayxanh.com bang chinh API cong khai cua hai trang.
+"""Quet gia thegioididong.com, dienmayxanh.com va topzone.vn bang chinh API cong khai cua ba trang.
 Chi dung thu vien co san cua Python, khong can token, khong ton phi.
-Ket qua: data/tgdd.json, data/dmx.json (ban moi nhat) va data/hist/<ngay>-<site>.json.gz (lich su).
+Ket qua: data/tgdd.json, data/dmx.json, data/tz.json (ban moi nhat), data/ton-dn.json (ton tung sieu thi o Da Nang, ca quay TopZone) va data/hist/<ngay>-<site>.json.gz (lich su).
 Chay:  python scrape.py            (ca hai trang)
        python scrape.py --only tgdd --limit 5   (thu nhanh: 5 muc danh muc dau)
 """
@@ -10,6 +10,7 @@ import argparse, concurrent.futures, threading, datetime, gzip, json, os, re, sy
 SITES = {
     'tgdd': {'api': 'https://api.thegioididong.com/gw/bus-tgdd-tmdt/api', 'web': 'https://www.thegioididong.com'},
     'dmx': {'api': 'https://api.dienmayxanh.com/gw/bus-dmx-tmdt/api', 'web': 'https://www.dienmayxanh.com'},
+    'tz': {'api': 'https://api.topzone.vn/gw/bus-topzone-tmdt/api', 'web': 'https://www.topzone.vn'},
 }
 PROVINCE = int(os.environ.get('PROVINCE_ID', '1020'))  # 1020 = Da Nang (1027 = TP.HCM)
 UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36'
@@ -18,7 +19,10 @@ SKIP = re.compile(r'khuyen-mai|chuong-trinh|flashsale|bao-hanh|hoi-dap|thong-tin
 EXTRA = {
     'tgdd': ['dtdd', 'laptop', 'may-tinh-bang', 'dong-ho-thong-minh', 'dong-ho', 'phu-kien', 'sac-dtdd', 'sac-cap', 'tai-nghe', 'loa', 'chuot-may-tinh', 'ban-phim', 'the-nho', 'usb', 'pc-may-in', 'man-hinh-may-tinh', 'may-in', 'camera', 'op-lung-dien-thoai', 'mieng-dan-man-hinh'],
     'dmx': ['tivi', 'tu-lanh', 'may-giat', 'may-lanh', 'may-say-quan-ao', 'may-loc-nuoc', 'noi-com-dien', 'may-loc-khong-khi', 'bep-dien', 'quat', 'gia-dung', 'may-nuoc-nong', 'tu-dong', 'robot-hut-bui', 'laptop', 'dien-thoai', 'dong-ho', 'phu-kien', 'loa-ldp'],
+    'tz': ['iphone', 'mac-apple', 'mac', 'imac', 'ipad', 'apple-watch', 'tai-nghe', 'loa', 'phu-kien', 'am-thanh', 'camera-hanh-trinh-hanh-dong', 'flycam', 'adapter-sac', 'sac-du-phong', 'airtag', 'phim-but', 'op-lung-iphone'],
 }
+# Ten nhom tren topzone.vn doi sang ten nhom cua thegioididong.com
+NHOM_TZ = {'iPhone': '\u0110i\u1ec7n tho\u1ea1i', 'iPad': 'M\u00e1y t\u00ednh b\u1ea3ng', 'Mac': 'Laptop', 'MacBook': 'Laptop', 'iMac, Mac mini': 'M\u00e1y t\u00ednh \u0111\u1ec3 b\u00e0n', 'Watch': '\u0110\u1ed3ng h\u1ed3 th\u00f4ng minh', 'iMac': 'M\u00e1y t\u00ednh \u0111\u1ec3 b\u00e0n'}
 VN = datetime.timezone(datetime.timedelta(hours=7))
 
 
@@ -111,7 +115,7 @@ def compact(p, site):
 def scan_site(site, limit=0, delay=0.15, workers=6):
     api = SITES[site]['api'] + '/Cate/GetproductCateV2'
     # do nhanh: bi chan thi bao ngay, khong cho het tung danh muc
-    probe = {'pageIndex': 1, 'pageSize': 5, 'provinceId': PROVINCE, 'urlCate': EXTRA[site][0], 'cateId': '',
+    probe = {'pageIndex': 0, 'pageSize': 5, 'provinceId': PROVINCE, 'urlCate': EXTRA[site][0], 'cateId': '',
              'filters': [{'filterId': 1, 'filterTypeId': 6, 'sortName': 'FEATURED_PRODUCTS', 'url': ''}]}
     t0 = time.time()
     try:
@@ -122,45 +126,39 @@ def scan_site(site, limit=0, delay=0.15, workers=6):
     if limit:
         cats = cats[:limit]
     print(f'[{site}] {len(cats)} danh muc')
-    items, seen, ok_cats = {}, set(), [0]
+    items, ok_cats = {}, [0]
     lock = threading.Lock()
 
-    # Web chi tra mot phan phien ban moi lan hoi, nen hoi 2 cach (noi bat + mac dinh) roi gop lai.
-    noi_bat = [{'filterId': 1, 'filterTypeId': 6, 'sortName': 'FEATURED_PRODUCTS', 'url': ''}]
+    # Trang danh so tu 0. Hang dang ban nam o cac trang dau, het hang nam cuoi:
+    # hai trang lien tiep khong con mon nao mua duoc thi dung.
+    loc = [{'filterId': 1, 'filterTypeId': 6, 'sortName': 'FEATURED_PRODUCTS', 'url': ''}]
 
     def do_cate(cate):
-        got_cate = 0
-        for loc in (noi_bat, []):
-            trong = 0
-            for page in range(1, 60):
-                body = {'pageIndex': page, 'pageSize': 100, 'provinceId': PROVINCE, 'urlCate': cate, 'cateId': '', 'filters': loc}
-                try:
-                    j = http(api, body, site, tries=3)
-                except Exception as e:  # noqa
-                    print(f'  {cate} trang {page}: loi {str(e)[:80]}')
-                    break
-                prods = ((j or {}).get('data') or {}).get('products') or []
-                if not prods:
-                    break
-                new = mua = 0
-                with lock:
-                    for p in prods:
-                        key = f"{p.get('id')}-{p.get('productPEId') or ''}"
-                        c = compact(p, site)
-                        mua += bool(c and c['ok'])
-                        if key in seen:
-                            if c and c['ok'] and not (items.get(key) or {}).get('ok'):
-                                items[key] = dict(c, i=key)
-                            continue
-                        seen.add(key)
-                        new += 1
-                        if c:
-                            items[key] = dict(c, i=key)
-                            got_cate += 1
-                trong = 0 if mua else trong + 1
-                if new == 0 or (not loc and trong >= 2):
-                    break
-                time.sleep(delay)
+        got_cate, trong, thay = 0, 0, set()
+        for page in range(0, 80):
+            body = {'pageIndex': page, 'pageSize': 100, 'provinceId': PROVINCE, 'urlCate': cate, 'cateId': '', 'filters': loc}
+            try:
+                j = http(api, body, site, tries=3)
+            except Exception as e:  # noqa
+                print(f'  {cate} trang {page}: loi {str(e)[:80]}')
+                break
+            prods = ((j or {}).get('data') or {}).get('products') or []
+            khoa = {f"{p.get('id')}-{p.get('productPEId') or ''}": p for p in prods}
+            if not set(khoa) - thay:
+                break
+            thay |= set(khoa)
+            mua = 0
+            with lock:
+                for key, p in khoa.items():
+                    c = compact(p, site)
+                    mua += bool(c and c['ok'])
+                    if c and (key not in items or (c['ok'] and not items[key]['ok'])):
+                        got_cate += key not in items
+                        items[key] = dict(c, i=key)
+            trong = 0 if mua else trong + 1
+            if trong >= 2:
+                break
+            time.sleep(delay)
         if got_cate:
             with lock:
                 ok_cats[0] += 1
@@ -172,45 +170,66 @@ def scan_site(site, limit=0, delay=0.15, workers=6):
 
 
 MIN_TON = 2000000
-BO_TON = {'Đồng hồ thời trang'}
+BO_TON = {'\u0110\u1ed3ng h\u1ed3 th\u1eddi trang'}
+# Hang ban o quay TopZone (ma 10341), web thegioididong khong tinh vao ton cua 351
+HANG_TZ = re.compile(r'apple|macbook|iphone|ipad|airpods|shokz|dji|marshall|garmin|insta360|pitaka|alpha works|ugreen|jbl|harman|bose|sony|beats|belkin|anker', re.I)
 
 
 def scan_stock(docs, workers=5):
-    """Sieu thi nao o Da Nang con hang, theo tung ma (chi mon tu 2 trieu, tru dong ho thoi trang)."""
-    codes = {}
-    for site, items in docs.items():
-        for w in items:
-            if w['c'] and w['ok'] and w['p'] >= MIN_TON and w['g'] not in BO_TON:
+    """Sieu thi nao o Da Nang con hang, theo tung ma (chi mon tu 2 trieu, tru dong ho thoi trang).
+    Hoi rieng quay TopZone 351 (siteId 16) cho cac hang ban o quay do."""
+    codes, tz = {}, set()
+    for site in ('tgdd', 'dmx', 'tz'):
+        for w in docs.get(site) or []:
+            if not (w['c'] and w['ok']) or w['g'] in BO_TON:
+                continue
+            if site != 'tz' and w['p'] >= MIN_TON:
                 codes.setdefault(w['c'], site)
-    stores, out, bad, lock = {}, {}, [0], threading.Lock()
+            if 'tz' in docs and (w['p'] >= 500000 if site == 'tz' else w['p'] >= MIN_TON and HANG_TZ.search(w['b'] + ' ' + w['n'])):
+                tz.add(w['c'])
+    stores, out, bad, tzx, lock = {}, {}, {2: 0, 16: 0}, [], threading.Lock()
 
-    def one(kv):
-        code, site = kv
-        if bad[0] > 60:
+    def one(job):
+        code, site, sid = job
+        if bad[sid] > 60:
+            if sid == 16:
+                tzx.append(code)
             return
         try:
             j = http(SITES[site]['api'] + '/Store/GetStoreByDeliveryPolicy',
-                     {'productCode': code, 'provinceId': PROVINCE, 'wardId': 0, 'haveStock': True, 'haveStore': True, 'siteId': 2},
+                     {'productCode': code, 'provinceId': PROVINCE, 'wardId': 0, 'haveStock': True, 'haveStore': True, 'siteId': sid},
                      site, tries=2, timeout=20)
             L = [x for x in ((j or {}).get('data') or {}).get('storeList') or [] if x.get('isStockAvailable')]
         except Exception:  # noqa
             with lock:
-                bad[0] += 1
+                bad[sid] += 1
+                if sid == 16:
+                    tzx.append(code)
             return
         with lock:
             for x in L:
                 stores[str(x['storeID'])] = [x.get('additionalInfoValue') or '', (x.get('webAddress') or '').split(', Th\u00e0nh ph\u1ed1')[0]]
             if L:
-                out[code] = [x['storeID'] for x in L]
+                out[code] = sorted(set(out.get(code, [])) | {x['storeID'] for x in L})
         time.sleep(0.05)
 
-    with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as ex:
-        list(ex.map(one, codes.items()))
-    me = [int(k) for k, v in stores.items() if '351 Nguy\u1ec5n H\u1eefu Th\u1ecd' in v[1] or '351 Nguy\u1ec5n H\u1eefu Th\u1ecd' in v[0]]
-    print(f'[ton] xong: hoi {len(codes)} ma, {len(out)} ma con hang o Da Nang, {bad[0]} loi, 351 = {me}')
-    if bad[0] > max(60, len(codes) * 0.1) or not out:
+    def nhom(jobs, n):
+        with concurrent.futures.ThreadPoolExecutor(max_workers=n) as ex:
+            list(ex.map(one, jobs))
+
+    luong = [threading.Thread(target=nhom, args=([(c, s, 2) for c, s in codes.items() if s == k], workers)) for k in ('tgdd', 'dmx')]
+    luong.append(threading.Thread(target=nhom, args=([(c, 'tz', 16) for c in sorted(tz)], 4)))
+    for x in luong:
+        x.start()
+    for x in luong:
+        x.join()
+    dc = '351 Nguy\u1ec5n H\u1eefu Th\u1ecd'
+    me = [int(k) for k, v in stores.items() if dc in v[1] or dc in v[0]]
+    ctz = sum(1 for L in out.values() if 10341 in L)
+    print(f'[ton] xong: hoi {len(codes)} ma, {len(out)} ma con hang o Da Nang, {bad[2]} loi, 351 = {me}; quay TopZone: hoi {len(tz)} ma, con {ctz}, {bad[16]} loi')
+    if bad[2] > max(60, len(codes) * 0.1) or not out:
         raise RuntimeError('qua nhieu loi, giu ton cu')
-    return {'min': MIN_TON, 'bo': sorted(BO_TON), 'me': me, 'stores': stores, 'items': out}
+    return {'min': MIN_TON, 'bo': sorted(BO_TON), 'me': me, 'tz': int(bool(ctz) and bad[16] <= 60), 'tzx': tzx, 'tzq': sorted(c for c in tz if c not in out or 10341 not in out[c]), 'stores': stores, 'items': out}
 
 
 def main():
@@ -232,31 +251,40 @@ def main():
         return 0
     bad = 0
     docs = {}
-    for site in ([a.only] if a.only else SITES):
+    def quet(site):
         try:
-            items = scan_site(site, a.limit)
+            return scan_site(site, a.limit)
         except Exception as e:  # noqa
             print(f'[{site}] LOI: {e}')
-            bad += 1
-            continue
+
+    ds = [a.only] if a.only else list(SITES)
+    with concurrent.futures.ThreadPoolExecutor(max_workers=len(ds)) as ex:
+        kq = dict(zip(ds, ex.map(quet, ds)))
+    for site, items in kq.items():
         old_p = os.path.join(a.out, site + '.json')
+        ban = lambda L: sum(1 for w in L if w.get('ok'))  # noqa
         old_n = 0
         if os.path.exists(old_p):
             try:
-                old_n = len(json.load(open(old_p, encoding='utf-8')).get('items', []))
+                old_n = ban(json.load(open(old_p, encoding='utf-8')).get('items', []))
             except Exception:  # noqa
                 pass
-        if not items or (old_n and not a.limit and len(items) < old_n * 0.5):
-            print(f'[{site}] chi duoc {len(items)} (truoc do {old_n}), giu du lieu cu')
-            bad += 1
+        if not items or (old_n and not a.limit and ban(items) < old_n * 0.5):
+            print(f'[{site}] chi duoc {ban(items or [])} (truoc do {old_n}), giu du lieu cu')
+            bad += site != 'tz'
             continue
+        if site == 'tz':
+            for w in items:
+                w['g'] = NHOM_TZ.get(w['g'], w['g'])
         docs[site] = items
         doc = {'v': 1, 'site': site, 'at': now.isoformat(timespec='seconds'), 'date': today, 'province': PROVINCE, 'items': items}
         raw = json.dumps(doc, ensure_ascii=False, separators=(',', ':'))
         open(old_p, 'w', encoding='utf-8').write(raw)
+        if site == 'tz':
+            continue
         with gzip.open(os.path.join(a.out, 'hist', f'{today}-{site}.json.gz'), 'wt', encoding='utf-8', compresslevel=9) as f:
             f.write(raw)
-    if len(docs) == len(SITES) and not a.limit:
+    if 'tgdd' in docs and 'dmx' in docs and not a.limit:
         try:
             ton = scan_stock(docs)
             ton.update({'v': 1, 'date': today, 'at': now.isoformat(timespec='seconds')})
