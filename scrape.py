@@ -22,7 +22,7 @@ EXTRA = {
 VN = datetime.timezone(datetime.timedelta(hours=7))
 
 
-def http(url, body=None, site=None, tries=4):
+def http(url, body=None, site=None, tries=4, timeout=40):
     web = SITES[site]['web']
     hdr = {'User-Agent': UA, 'Origin': web, 'Referer': web + '/', 'Accept': 'application/json, text/plain, */*'}
     data = None
@@ -33,7 +33,7 @@ def http(url, body=None, site=None, tries=4):
     for k in range(tries):
         try:
             req = urllib.request.Request(url, data=data, headers=hdr)
-            with urllib.request.urlopen(req, timeout=40) as r:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
                 return json.loads(r.read().decode('utf-8'))
         except Exception as e:  # noqa
             last = e
@@ -106,6 +106,14 @@ def compact(p, site):
 
 def scan_site(site, limit=0, delay=0.15, workers=6):
     api = SITES[site]['api'] + '/Cate/GetproductCateV2'
+    # do nhanh: bi chan thi bao ngay, khong cho het tung danh muc
+    probe = {'pageIndex': 1, 'pageSize': 5, 'provinceId': PROVINCE, 'urlCate': EXTRA[site][0], 'cateId': '',
+             'filters': [{'filterId': 1, 'filterTypeId': 6, 'sortName': 'FEATURED_PRODUCTS', 'url': ''}]}
+    t0 = time.time()
+    try:
+        http(api, probe, site, tries=2, timeout=20)
+    except Exception as e:  # noqa
+        raise RuntimeError(f'khong ket noi duoc sau {time.time() - t0:.0f}s ({e}); may chu nay co the bi chan')
     cats = menu_urls(site)
     if limit:
         cats = cats[:limit]
@@ -207,4 +215,3 @@ def main():
 
 if __name__ == '__main__':
     sys.exit(main())
-
