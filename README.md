@@ -11,6 +11,7 @@ Các trang TGDĐ, ĐMX không trả lời máy chủ GitHub (thử 22/12/2026), 
 - `data/ton-dn.json`: siêu thị nào ở Đà Nẵng còn hàng theo web (món từ 2 triệu, trừ đồng hồ thời trang), gồm cả quầy TopZone 351.
 - `data/hist/<ngày>-<site>.json.gz`: lịch sử từng ngày (giữ 60 ngày).
 - `data/index.json`: danh sách ngày có dữ liệu.
+- `data/trend.json`: chủ đề và chương trình đang chạy trên trang chủ ba web của công ty, từ khóa khách tìm nhiều. `trend.py` đọc mỗi sáng sau khi quét giá.
 - `data/reel.json`: đường dẫn reel công khai của page TopZone, Thế Giới Di Động, Điện Máy Xanh để tool chia sẻ lại. `nt` là nhóm trang (apple, dd, dm), `het` là ngày cuối còn dùng.
 
 Giá web là giá công khai. Kho không chứa số liệu nhân viên hay doanh thu.
