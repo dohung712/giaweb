@@ -5077,11 +5077,11 @@ async function tqLuu(){
 /* --- Ghi giờ dùng và ảnh đã tạo, gửi. Chỉ người của 351. Không ghi món đã xem hay chữ đã tìm --- */
 const dgCo=()=>tqDung()&&!ngoai()&&!TUDONG;let DG={g:0,vao:true,cham:0,ban:false,gui:0},DGQ=[];
 const dgCat=()=>tqGhi('pt_dgq',DGQ.slice(-40));
-for(const e of['pointerdown','keydown','wheel','touchmove'])addEventListener(e,()=>{const n=Date.now(),dau=!DG.cham;DG.cham=n;if(dau)setTimeout(dgGui,1500)},{passive:true,capture:true});
+for(const e of['pointerdown','keydown','wheel','touchmove'])addEventListener(e,()=>{if(!TK||document.body.classList.contains('chuavao'))return;const n=Date.now(),dau=!DG.cham;DG.cham=n;if(dau)setTimeout(dgGui,1500)},{passive:true,capture:true});
 setInterval(()=>{if(document.hidden||!DG.cham||Date.now()-DG.cham>9e4)return;DG.g+=10;if(DG.g>=60)dgGui()},1e4);
 async function dgGui(){
   if(!dgCo()||!DG.cham||DG.ban||!(DG.g||DG.vao||DGQ.length))return;DG.ban=true;const g=DG.g,v=DG.vao,A=DGQ.slice(0,15);DG.g=0;DG.vao=false;
-  try{await tkRpc('gia_dung_ghi',{p:{giay:g,vao:v,may:MQM.matches?'dt':'mt',anh:A}});DGQ=DGQ.slice(A.length);dgCat()}catch(e){DG.g+=g;DG.vao=DG.vao||v;if(e.ma===400){DGQ=DGQ.slice(A.length);dgCat()}}finally{DG.ban=false}
+  try{await tkRpc('gia_dung_ghi',{p:{giay:g,vao:v,may:/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)||/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1?'dt':'mt',anh:A}});DGQ=DGQ.slice(A.length);dgCat()}catch(e){DG.g+=g;DG.vao=DG.vao||v;if(e.ma===400){DGQ=DGQ.slice(A.length);dgCat()}}finally{DG.ban=false}
   if(DGQ.length&&Date.now()-DG.gui>2e4){DG.gui=Date.now();setTimeout(dgGui,3000)}
 }
 /* viec: 'tao' | 'gui' | 'tai' */
