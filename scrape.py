@@ -248,6 +248,23 @@ def scan_stock(docs, workers=5):
     return {'min': MIN_TON, 'bo': sorted(BO_TON), 'me': me, 'tz': int(bool(ctz) and bad[16] <= 60), 'tzx': tzx, 'tzq': sorted(c for c in tz if c not in out or 10341 not in out[c]), 'stores': stores, 'items': out}
 
 
+def ghi_gon(thu_muc, homnay):
+    """Lich su gon cho tool: hist/<ngay>-gon.json.gz = {site: {ma: [gia ban, gia goc, da ban]}}, nhe hon ban day du khoang 8 lan."""
+    ten = set(os.listdir(thu_muc))
+    for d in sorted({f[:10] for f in ten if f.endswith(('-tgdd.json.gz', '-dmx.json.gz'))}):
+        ra = f'{d}-gon.json.gz'
+        if d != homnay and ra in ten:
+            continue
+        g = {}
+        for s in ('tgdd', 'dmx'):
+            if f'{d}-{s}.json.gz' in ten:
+                with gzip.open(os.path.join(thu_muc, f'{d}-{s}.json.gz'), 'rt', encoding='utf-8') as f:
+                    g[s] = {w['i']: [w['p'], w['l'], w['sd']] for w in json.load(f)['items']}
+        if len(g) == 2:
+            with gzip.open(os.path.join(thu_muc, ra), 'wt', encoding='utf-8', compresslevel=9) as f:
+                json.dump(g, f, separators=(',', ':'))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--only', choices=list(SITES))
@@ -307,6 +324,10 @@ def main():
             json.dump(ton, open(os.path.join(a.out, 'ton-dn.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
         except Exception as e:  # noqa
             print(f'[ton] LOI: {e}')
+    try:
+        ghi_gon(os.path.join(a.out, 'hist'), today)
+    except Exception as e:  # noqa
+        print(f'[gon] LOI: {e}')
     # chi muc luc + don lich su cu
     files = os.listdir(os.path.join(a.out, 'hist'))
     dates = sorted({f[:10] for f in files if re.match(r'\d{4}-\d{2}-\d{2}-', f)})
