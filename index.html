@@ -471,14 +471,60 @@ function parsePromos(text){
   }
   return out;
 }
+/* ---------- PMH của vùng (trang VTB - CẤP PMH) ----------
+   Hùng chốt 26/12/2026: dùng chung với giảm thay PMH và HS-SV, mỗi đơn 1 phiếu. Tool lấy phiếu cao nhất còn số lượng mà món đủ điều kiện.
+   Phiếu livestream, hoạt náo chỉ hiện, không trừ. Danh sách quá 7 ngày hoặc sang tháng khác thì thôi trừ. */
+let PMV=null;
+const pmvTuoi=()=>PMV&&PMV.date?dayAge(PMV.date):999,pmvLive=()=>pmvTuoi()<=7&&PMV.date.slice(0,7)===todayISO().slice(0,7);
+const PMHANG=['samsung','vivo','oppo','xiaomi','electrolux','sunhouse','apple','honor','realme','asus','acer','dell','hp','lenovo','msi','sony','lg','tcl','panasonic','toshiba','aqua','sharp','garmin','casper','hisense','philips','kangaroo','karofi'];
+function pmvLuat(ct,t,con){
+  const n=norm(t).replace(/[–—]/g,'-').replace(/\s+/g,' '),so=x=>parseInt(x.replace(/[.,]/g,''),10),tr=x=>+x*1e6,o={ct,t,con,v:0,lo:0,hi:1/0,hang:'',tru:[],ng:null,loai:null,mau:[],ram:'',ok:false,rieng:/livestream|hoat nao/.test(norm(ct))};
+  let m=n.match(/tri gia ([\d.,]+) ?d/)||n.match(/(?:pmh|phieu mua hang) ([\d.,]+) ?d/);if(m)o.v=so(m[1]);
+  if(m=n.match(/don tu ([\d.,]+) ?d/))o.lo=so(m[1]);
+  else if(m=n.match(/tu (\d+)(?: trieu)? den (duoi )?(\d+) trieu/)){o.lo=tr(m[1]);o.hi=tr(m[3])+(m[2]?0:1)}
+  else if(m=n.match(/tu (\d+) trieu/))o.lo=tr(m[1]);else if(m=n.match(/duoi (\d+) trieu/))o.hi=tr(m[1]);else if(m=n.match(/tren (\d+) trieu/))o.lo=tr(m[1])+1;
+  m=n.match(/\btru ([^)]*)/);if(m)o.tru=m[1].split(/,| va /).map(x=>x.trim()).filter(Boolean);
+  if(/android/.test(norm(ct))&&!o.tru.includes('apple'))o.tru.push('apple');
+  const b=n.replace(/,? ?\btru [^)]*/,''),h=PMHANG.map(x=>[x,b.search(new RegExp('\\b'+x+'\\b'))]).filter(x=>x[1]>=0).sort((a,c)=>a[1]-c[1])[0];o.hang=h?h[0]:'';
+  if(/phu kien|dong ho/.test(b))o.ng=['PK','WB'];
+  else if(/may giat|may say|may rua chen|may loc nuoc|tivi|tu lanh|may lanh/.test(b)){const L=[];if(/may giat/.test(b))L.push('may giat');if(/\bsay\b/.test(b))L.push('may say');if(/rua chen/.test(b))L.push('rua (chen|bat)');if(/loc nuoc/.test(b))L.push('loc nuoc');if(/tivi/.test(b))L.push('tivi');if(/tu lanh/.test(b))L.push('tu lanh');if(/may lanh/.test(b))L.push('may lanh');o.loai=new RegExp(L.join('|'))}
+  else if(!/nganh hang/.test(b))o.ng=/dien thoai|smartphone/.test(b)&&!/tablet/.test(b)?['DT']:['DT','TB'];
+  const khung=/trieu|don tu/.test(b);
+  if(o.ng&&o.ng[0]==='DT'&&o.hang&&!khung&&!/nganh hang/.test(b)){
+    let x=b.slice(h[1]+o.hang.length).trim();m=x.match(/\((\d+) ?\+ ?(\d+) ?g?b?\)/);if(m){o.ram=m[1]+'+'+m[2];x=x.replace(m[0],'')}
+    const c=x.match(/series ?\((.*)\)/);if(c)x=c[1];
+    o.mau=x.split('|').map(y=>y.trim().replace(/^galaxy /,'')).filter(Boolean).map(y=>{const se=/ series$/.test(y),k=y.replace(/ series$/,''),q=k.replace(/[.*+?^${}()[\]\\]/g,'\\$&').replace(/ /g,' ?');return/\d/.test(k)?new RegExp('(^| )'+q+'(?![a-z0-9+])'+(se?'':'(?! ?(pro|max|plus|\\+|ultra|fe|lite|note|se|neo|mini|fold|flip|turbo'+(/5g/.test(k)?'':'|5g')+')(?![a-z]))')):null});
+    if(!o.mau.length||o.mau.some(y=>!y))return o}
+  o.ok=o.v>0&&con>=0&&(khung||o.mau.length>0||!!(o.loai&&o.hang)||/nganh hang/.test(b)&&!!o.hang);return o;
+}
+/* Chép nguyên trang rồi dán cũng đọc được: chỉ lấy dòng có đủ 3 cột chương trình, loại phiếu, số còn */
+function pmvDoc(txt){
+  const m=String(txt).match(/C\S+p nh\S+t l\S+c\s+(\d{1,2})\/(\d{1,2})\/(\d{4})/i),L=[],co=new Set();
+  for(const l of String(txt).split(/\r?\n/)){const c=l.split('\t').map(x=>x.trim());if(c.length<3||!/^[\d.,]+$/.test(c[2])||!/pmh|phi\S+u mua h/i.test(c[1]))continue;const k=c[0]+c[1];if(co.has(k))continue;co.add(k);L.push(pmvLuat(c[0],c[1],parseInt(c[2].replace(/[.,]/g,''),10)))}
+  return L.length?{date:m?m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):'',L}:null;
+}
+function pmvHop(r,it,ng,nh,n,hg){
+  if(!r.ok||it.sale<r.lo||it.sale>=r.hi||it.sale<=r.v)return false;if(r.loai?!r.loai.test(norm(nh)+' '+n):r.ng&&!r.ng.includes(ng))return false;
+  if(r.tru.length&&(r.tru.includes(hg)||!hg&&r.tru.some(x=>n.includes(x))||r.tru.includes('apple')&&(/^(iphone|ipad|airpods|apple|macbook|imac)/.test(n)||!hg&&/smart folio|magic (keyboard|mouse|trackpad)|apple|airtag|airpods|earpods|\bm(?=[a-z]*\d)[a-z0-9]{4}(\b|[a-z]{1,2}\/a)/.test(n))))return false;
+  if(r.hang&&hg!==r.hang&&!(' '+n+' ').includes(' '+r.hang+' '))return false;
+  if(r.mau.length&&!r.mau.some(x=>x.test(n)))return false;
+  if(r.ram){const a=n.match(/(\d+) ?(?:gb)? ?[+\-\/] ?(\d+) ?g/);if(!a||a[1]+'+'+a[2]!==r.ram)return false}
+  return true;
+}
+/* Phiếu cao nhất còn số lượng. rieng: phiếu livestream, hoạt náo cao hơn, để nhắc */
+function pmvCho(it,ng){
+  if(!PMV||!pmvLive()||!(it.sale>0)||/demo/i.test(it.name))return null;
+  const n=norm(it.name).replace(/\s+/g,' '),hg=norm(hangOf(it)),nh=nhomOf(it.code),L=PMV.L.filter(r=>r.con>0&&pmvHop(r,it,ng,nh,n,hg)).sort((a,b)=>b.v-a.v),a=L.find(r=>!r.rieng),b=L.find(r=>r.rieng);
+  return a||b?{a,b:b&&b.v>(a?a.v:0)?b:null}:null;
+}
 function enrich(it,ng,date){
   const disc=Math.max(0,it.list-it.sale),pr=parsePromos(it.promo);
   const conv=pr.reduce((a,p)=>a+(p.convertible?p.conv:0),0);
-  const hs=pr.find(p=>p.kind==='hssv'),tc=pr.find(p=>p.kind==='thucu');
+  const hs=pr.find(p=>p.kind==='hssv'),tc=pr.find(p=>p.kind==='thucu'),pm=pmvCho(it,ng);
   const sn=(S.nameSt&&typeof ST!=='undefined'&&ST.ready)?ST.codeIdx.get(it.code):undefined,fullName=sn!==undefined?ST.prods[sn].name:it.name;
   return Object.assign({},it,{name:fullName||it.name,name0:it.name,ng,date,nhom:nhomOf(it.code),hang:hangOf(it),nk:it.code.slice(3,7),disc,dpct:it.list?disc/it.list:0,pr,
     pmhV:pr.filter(p=>p.kind==='pmh').reduce((a,p)=>a+p.value,0),conv,eff:it.sale-conv,
-    effPct:it.list?(it.list-(it.sale-conv))/it.list:0,hssv:hs?hs.value:0,thucu:tc?tc.value:0,
+    effPct:it.list?(it.list-(it.sale-conv))/it.list:0,hssv:hs?hs.value:0,thucu:tc?tc.value:0,pv:pm&&pm.a?pm.a.v:0,pva:pm&&pm.a||null,pvb:pm&&pm.b||null,
     pk:pr.map(p=>p.text).join('|')});
 }
 
@@ -568,7 +614,7 @@ const COLS={
  dpct:{k:'dpct',l:'Giảm %',n:1,r:p=>p.disc?`<span class="badge dn">-${pct(p.dpct)}</span>`:'<span class="muc">–</span>',x:p=>p.dpct,t:'p',w:10},
  pmh:{k:'pmhV',l:'PMH tặng',n:1,r:p=>p.pmhV?fmt(p.pmhV):'<span class="muc">–</span>',x:p=>p.pmhV,t:'n',w:12},
  conv:{k:'conv',l:'Quy đổi ra giảm tiền',n:1,r:p=>p.conv?`<span class="dnc">${fmt(p.conv)}</span>`:'<span class="muc">–</span>',x:p=>p.conv,t:'n',w:18},
- eff:{k:'eff',l:'Giá cuối (trừ PMH, HS-SV)',n:1,r:p=>erpNet(p)<p.sale?`<b>${fmt(erpNet(p))}</b>`:'<span class="muc">–</span>',x:p=>erpNet(p)<p.sale?erpNet(p):null,t:'n',w:16},
+ eff:{k:'eff',l:'Giá cuối (trừ PMH, HS-SV, PMH vùng)',n:1,r:p=>erpNet(p)<p.sale?`<b>${fmt(erpNet(p))}</b>`:'<span class="muc">–</span>',x:p=>erpNet(p)<p.sale?erpNet(p):null,t:'n',w:16},
  hssv:{k:'hssv',l:'Giảm thêm HS-SV',n:1,r:p=>p.hssv?fmt(p.hssv):'<span class="muc">–</span>',x:p=>p.hssv,t:'n',w:15,hide:1},
  km:{k:'pk',l:'Khuyến mãi',r:p=>`<div class="kmc">`+p.pr.filter(x=>['pmh','qua','tang','hssv','giamdk'].includes(x.kind)).map(x=>`<div class="cd">• ${esc(x.text)}</div>`).join('')+`</div>`,x:p=>p.pr.map(x=>x.text).join(' | '),t:'s',w:60,nosort:1}
 };
@@ -1151,7 +1197,7 @@ const nhomChinh=L=>{const c={};L.forEach(p=>{const n=nhomTrang(p);c[n]=(c[n]||0)
 let FBDS=new Set(),FBDK='';
 function dsFB(){
   const k=[uniKey(),todayISO(),tonSrc(),tonDay(),ST.ready?ST.n:0,tonVer()].join('|');
-  if(FBDK!==k){const s=S.web.site;S.web.site='';FBDS=new Set(webUni().filter(u=>u.code&&erpNhat(u)&&(hereU(u)>0||dnU(u)>0)).map(u=>u.code));S.web.site=s;FBDK=k}
+  if(FBDK!==k){const s=S.web.site;S.web.site='';FBDS=new Set(webUni().filter(u=>u.code&&erpNhat(u,1)&&(hereU(u)>0||dnU(u)>0)).map(u=>u.code));S.web.site=s;FBDK=k}
   return FBDS;
 }
 const khoaBai=(date,x)=>date+'|'+x.time+'|'+x.cat+(x.tach?'|'+x.nt:'');
@@ -1603,7 +1649,7 @@ const allP=()=>noFilter(()=>prods(S.day,ngList(),true));
 /* Đà Nẵng còn là đăng được. Chưa biết tồn Đà Nẵng thì mới xét tồn cả miền */
 const stockOk=(p,min)=>{const s=stkOf(p.code);if(s)return s.dn>0||s.here>0||s.here===null;const r=regOf(p.code);return r==null||r>=min},o351=p=>{const s=stkOf(p.code);return!!s&&s.here>0};
 /* CellphoneS đang rẻ hơn từ 1%: tool không tự đăng món này. Giá CellphoneS cũ quá 3 ngày thì không xét */
-const cpsCao=p=>{const c=cpsOf(p.code);return!!c&&dayAge(CPS.date)<=3&&erpNet(p)>c[0]*1.01};
+const cpsCao=p=>{const c=cpsOf(p.code);return!!c&&dayAge(CPS.date)<=3&&erpNet({...p,pv:0})>c[0]*1.01};
 /* Hùng chốt 26/12/2026: ảnh và bài đăng ghi giá đã trừ ưu đãi HS-SV, kèm chữ "Giá áp dụng HS-SV". sale0 = giá khách thường. Bài so giá cũ và giá mới thì để giá thường */
 const HSCHU='Giá áp dụng HS-SV',ghs=p=>{if(!p||p.sale0||!(p.hssv>0)||p.hssv>=p.sale)return p;const sale=p.sale-p.hssv,list=Math.max(p.list||0,p.sale);return{...p,sale0:p.sale,sale,list,disc:list-sale,dpct:(list-sale)/list}};
 const baseName=n=>String(n).toLowerCase().replace(/ polymer/,'').replace(/\(.*$/,'').replace(/\s+(đen|trắng|xanh|hồng|tím|vàng|xám|bạc|cam|đỏ|titan|be|kem)(\s.*)?$/,'').trim();
@@ -1943,6 +1989,10 @@ function chartHTML(e){
 }
 
 /* ========== Tab: PMH & quà tặng ========== */
+function pmvCard(){
+  if(ngoai()||!PMV)return'';const P=allP(),live=pmvLive(),dem=r=>P.filter(p=>p.pva===r).length;
+  return`<section class="card"><div class="sec-h"><h2>🏷 PMH vùng <span class="sub">dùng chung với giảm thay PMH và HS-SV, mỗi đơn 1 phiếu</span></h2></div>${live?`<p class="muc">Danh sách ngày ${dmy(PMV.date)}. Số còn thay đổi liên tục, xin được phiếu rồi mới báo giá chắc cho khách.</p>`:`<div class="note">Danh sách ngày ${PMV.date?dmy(PMV.date):'không rõ'} đã cũ nên tool không trừ nữa.${isMgr()?' Quản lý chép lại trang cấp PMH vào file PMH vung.txt.':''}</div>`}<div style="overflow-x:auto"><table class="tb"><thead><tr><th>Phiếu</th><th class="num">Giảm</th><th class="num">Còn</th><th>Cách tính</th></tr></thead><tbody>${PMV.L.slice().sort((a,b)=>(b.con>0)-(a.con>0)||a.rieng-b.rieng||b.v-a.v).map(r=>`<tr><td>${esc(r.t)}<div class="cd muc">${esc(r.ct)}</div></td><td class="num">${fmt(r.v)}</td><td class="num">${r.con?fmt(r.con):'<span class="upc">Hết</span>'}</td><td>${!r.ok?'Tool chưa hiểu điều kiện, không trừ':r.rieng?'Livestream, hoạt náo: chỉ nhắc, không trừ':!r.con?'Hết phiếu':live?dem(r)+' món được trừ':'Không trừ'}</td></tr>`).join('')}</tbody></table></div></section>`;
+}
 function vPmh(){
   const P=cur();
   const rows=[];P.forEach(p=>p.pr.filter(x=>x.kind==='pmh'||x.kind==='qua').forEach(x=>rows.push({...p,pm:x,text:x.text,val:x.value,cv:x.convertible?x.conv:0,isq:x.kind==='qua'})));
@@ -1950,7 +2000,7 @@ function vPmh(){
   const G=Object.values(grp).sort((a,b)=>b.tot-a.tot);
   const nConv=rows.filter(r=>r.cv).length,sumVal=rows.reduce((a,r)=>a+r.val,0),sumConv=rows.reduce((a,r)=>a+r.cv,0);
   const other=P.filter(p=>p.pr.some(x=>x.kind==='tang')).length;
-  let h=head('Phiếu mua hàng & quà tặng',ctxLine());
+  let h=head('Phiếu mua hàng & quà tặng',ctxLine())+pmvCard();
   h+=`<div class="kpis"><div class="kpi"><div class="l">SP có tặng PMH / quà quy đổi</div><div class="v">${new Set(rows.map(r=>r.code)).size}</div><div class="s">${G.length} loại ưu đãi khác nhau</div></div>
   <div class="kpi dn"><div class="l">Đổi được ra giảm tiền</div><div class="v">${nConv}</div><div class="s">trên ${rows.length} ưu đãi · tổng ${vnd(sumConv)}</div></div>
   <div class="kpi up"><div class="l">PMH chỉ dùng mua hàng</div><div class="v">${rows.length-nConv}</div><div class="s">Không quy đổi được tiền mặt</div></div>
@@ -2956,7 +3006,8 @@ function openProduct(code){
   const pp=S._PM.get(code)||latestPrice(code),i=ST.ready?ST.codeIdx.get(code):undefined,m=i!==undefined?ST.prods[i]:null,e=histIndex(true).find(x=>x.code===code);
   const WB=WEBC.get(code)||[],name=pp?pp.name:m?m.name:WB.length?WB[0].w.n:code,key=!!WL.keys[code];
   let h=`<div class="row pdh" style="justify-content:space-between;align-items:flex-start;gap:12px"><div><h3 style="margin:0">${esc(name)}</h3><div class="muc">${[code,m?m.ng:ngnOf(pp||{code}),m?m.nhom:pp?pp.nhom:WB.length?WB[0].w.g:'',m&&m.hang||pp&&pp.hang].filter(Boolean).map(esc).join(' · ')}</div></div><div class="row">${dsLst().map(([l,nm])=>`<button class="btn ghost sm" data-a="ltog" data-l="${l}" data-k="${esc(code)}">${inList(l,code)?'✓ ':''}${nm}</button>`).join('')}<button class="btn ghost sm" data-a="closep">✕</button></div></div>`;
-  if(pp){h+=`<div class="mc"><div><b>${fmt(pp.sale)}</b><span>Giá ERP (${dm(pp.cf||pp.date)})</span></div><div><b>${fmt(pp.list)}</b><span>Giá niêm yết</span></div><div><b>${pp.disc?'-'+pct(pp.dpct):'–'}</b><span>Giảm ${pp.disc?fmt(pp.disc)+'đ':''}</span></div><div><b>${pp.conv?fmt(pp.conv):'–'}</b><span>PMH đổi ra giảm tiền</span></div>${pp.hssv?`<div><b>${fmt(pp.hssv)}</b><span>Giảm thêm HS-SV</span></div>`:''}${erpNet(pp)<pp.sale?`<div><b>${fmt(erpNet(pp))}</b><span>Giá cuối, ${netTxt(pp)}</span></div>`:''}</div>`;
+  if(pp){h+=`<div class="mc"><div><b>${fmt(pp.sale)}</b><span>Giá ERP (${dm(pp.cf||pp.date)})</span></div><div><b>${fmt(pp.list)}</b><span>Giá niêm yết</span></div><div><b>${pp.disc?'-'+pct(pp.dpct):'–'}</b><span>Giảm ${pp.disc?fmt(pp.disc)+'đ':''}</span></div><div><b>${pp.conv?fmt(pp.conv):'–'}</b><span>PMH đổi ra giảm tiền</span></div>${pp.hssv?`<div><b>${fmt(pp.hssv)}</b><span>Giảm thêm HS-SV</span></div>`:''}${pp.pv?`<div><b>${fmt(pp.pv)}</b><span>PMH vùng, 1 phiếu mỗi đơn</span></div>`:''}${erpNet(pp)<pp.sale?`<div><b>${fmt(erpNet(pp))}</b><span>Giá cuối, ${netTxt(pp)}</span></div>`:''}</div>`;
+    for(const[v,g]of[[pp.pva,'Xin PMH vùng trước khi chốt đơn'],[pp.pvb,'Chỉ cho khách livestream, hoạt náo (chưa trừ)']])if(v)h+=`<div class="cd" style="color:inherit">🏷 ${g}: ${esc(v.t)} · còn ${fmt(v.con)} phiếu lúc ${dmy(PMV.date)}</div>`;
     const km=pp.pr.filter(x=>['pmh','qua','tang','hssv','giamdk'].includes(x.kind));if(km.length)h+=`<div style="margin-bottom:10px">${km.map(x=>`<div class="cd" style="color:inherit">• ${esc(x.text)}${x.convertible?` <span class="tag g">đổi giảm ${fmt(x.conv)}đ</span>`:x.kind==='pmh'?' <span class="tag r">không đổi tiền</span>':''}</div>`).join('')}</div>`}
   else if(!ngoai())h+=`<p class="muc">Chưa có giá ERP cho món này.</p>`;
   h+=webBox(code,WB,pp);
@@ -3413,7 +3464,7 @@ const WEB={tgdd:null,dmx:null,tz:null},WS=['tgdd','dmx','tz'];let WEBH={},WEBC=n
 /* CellphoneS: [giá, giá gốc, tên, đường dẫn] theo mã sản phẩm của mình */
 const cpsOf=c=>c&&CPS&&CPS.m[c]||null,cpsTxt=d=>d<0?`<span class="dnc">mình rẻ hơn ${short(-d)}</span>`:d>0?`<span class="upc">mình đắt hơn ${short(d)}</span>`:'bằng giá';
 /* Giá ERP có phiếu đổi được ra tiền thì so bằng giá sau đổi, vì giá web đã trừ sẵn */
-const erpNet=e=>{const n=e.conv>0&&e.eff>0?e.eff:e.sale;return e.hssv>0&&e.hssv<n?n-e.hssv:n},netTxt=e=>'trừ '+[e.conv>0?'phiếu':'',e.hssv>0?'HS-SV':''].filter(Boolean).join(' và '),erpVs=(e,wp)=>{const n=erpNet(e);return wp<n?n-wp:wp>e.sale?e.sale-wp:0};
+const erpNet=e=>{let n=e.conv>0&&e.eff>0?e.eff:e.sale;if(e.hssv>0&&e.hssv<n)n-=e.hssv;return e.pv>0&&e.pv<n?n-e.pv:n},netTxt=e=>'trừ '+[e.conv>0?'phiếu':'',e.hssv>0?'HS-SV':'',e.pv>0?'PMH vùng':''].filter(Boolean).join(', '),erpVs=(e,wp)=>{const n=erpNet(e);return wp<n?n-wp:wp>e.sale?e.sale-wp:0};
 const cpsSet=(u,gia)=>{const c=cpsOf(u.code);if(c){u.cp=c;u.cd=(gia||u.p)-c[0];u.cdp=u.cd/c[0]}};
 function webIndex(){
   WEBC=new Map();WEBP=WU=EU=AGC=null;GNMK='';SCO.clear();
@@ -3573,7 +3624,7 @@ const goodU=u=>S.web.good==='web'?u.diff!=null&&(S.tab==='erp'||u.ep!=null)&&u.d
 const BANCHAY=.7,/* thuộc 30% bán nhiều nhất trong nhóm hàng, theo tổng lượt đã bán trên web */
   gE=u=>u.e&&u.e.sale>0&&dayAge(erpDay(u.e))<=7?erpNet(u.e):0,gC=u=>u.cp?u.cp[0]:0,
   /* rẻ hơn web, và rẻ hơn CellphoneS nếu bên đó có bán đúng món này */
-  erpNhat=u=>{const e=gE(u);return e>=DEFMIN&&u.webp>0&&u.diff<0&&u.ban>=BANCHAY&&(!gC(u)||e<gC(u))},
+  erpNhat=(u,dang)=>{if(dang&&u.e&&u.e.pv){const e={...u.e,pv:0};u={...u,e,diff:erpVs(e,u.webp)}}const e=gE(u);return e>=DEFMIN&&u.webp>0&&u.diff<0&&u.ban>=BANCHAY&&(!gC(u)||e<gC(u))},
   gMin=u=>Math.min(gE(u)||1/0,u.webp||1/0),
   /* giá tăng so với lần trước: lấy mức lớn hơn giữa giá siêu thị và web */
   tangCua=u=>{const e=erpDoi().get(u.code),a=e&&e.d>0?e.d:0,b=u.pc1>0?u.pc1:0;return a||b?a>=b?{v:a,cu:e.cu,o:'Siêu thị'}:{v:b,cu:u.pc0,o:'Web'}:null};
@@ -4158,8 +4209,9 @@ async function erpLoad(manual,code){
     const f=await fetch(base+'erp.bin?t='+Date.now(),{cache:'no-store'});if(!f.ok)throw new Error('HTTP '+f.status);
     const buf=await f.arrayBuffer(),salt=new Uint8Array(buf,4,16),key=code?await erpKey(code,salt):unhex(ERPW.key),h=await erpOpen(buf,key);
     if(!h){ERPS.ask=true;ERPS.err=code?'Mã không đúng, thử lại.':'Mã đã đổi, nhập mã mới.';return}
-    let n=0;for(const x of h.files){try{if(/^ton\.json/.test(x.name)){TONE=await gunzipJson(new Response(x));await kvPut('erp_ton',TONE);continue}const s=await parseFile(x);await dbPut(s);S.snaps=S.snaps.filter(y=>y.id!==s.id);S.snaps.push(s);n++}catch(e){console.error(x.name,e)}}
+    let n=0,pmt='';for(const x of h.files){try{if(/^pmh/.test(x.name)){pmt=await x.text();continue}if(/^ton\.json/.test(x.name)){TONE=await gunzipJson(new Response(x));await kvPut('erp_ton',TONE);continue}const s=await parseFile(x);await dbPut(s);S.snaps=S.snaps.filter(y=>y.id!==s.id);S.snaps.push(s);n++}catch(e){console.error(x.name,e)}}
     if(!n)throw new Error('không đọc được file giá trong gói');
+    PMV=pmt?pmvDoc(pmt):null;PV++;await kvPut('pmh_vung',pmt);
     ERPS.ask=false;ERPW={salt:hex(salt),key:hex(key),id:hex(new Uint8Array(buf,36,32)),at:h.at};try{localStorage.setItem('pt_erpw',JSON.stringify(ERPW))}catch(e){}
     erpCarry();afterLoad(true);toast('Đã cập nhật giá siêu thị');
   }catch(e){ERPS.err=S.snaps.length?'(chưa tải được bản mới)':'Không tải được giá: '+e.message;if(code)ERPS.ask=true}
@@ -4167,7 +4219,7 @@ async function erpLoad(manual,code){
 }
 async function erpInit(){
   if(!ONWEB)return;const m=location.hash.match(/^#ma=(.+)$/);if(m)history.replaceState(null,'',location.pathname+location.search);
-  TONE=await kvGet('erp_ton');if(ERPW.key){erpCarry();afterLoad(true)}erpBar();let c='';try{c=m?decodeURIComponent(m[1]):''}catch(e){}await erpLoad(false,c);
+  TONE=await kvGet('erp_ton');PMV=pmvDoc(await kvGet('pmh_vung')||'');PV++;if(ERPW.key){erpCarry();afterLoad(true)}erpBar();let c='';try{c=m?decodeURIComponent(m[1]):''}catch(e){}await erpLoad(false,c);
 }
 document.addEventListener('submit',ev=>{if(ev.target.id!=='erpf')return;ev.preventDefault();const v=$('#erpma').value.trim();if(!v)return;ev.target.querySelector('button').textContent='Đang mở…';erpLoad(false,v)});
 document.addEventListener('click',ev=>{if(ev.target.closest('[data-ax=erpget]'))erpLoad(true)});
