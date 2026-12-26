@@ -3314,13 +3314,14 @@ async function autoRun0(manual,ngay){
 /* Tự hẹn mỗi ngày: mở bằng ?auto=1 (lịch Windows) hoặc đã tick "Tự hẹn bài mỗi ngày". Giá hôm nay chưa về thì 10 phút xem lại một lần */
 const TUDONG=/[?&]auto=1\b/.test(location.search);S.td={d:'',lan:0,msg:''};
 async function tuChay(){
-  if(!laQL()||!(TUDONG||AUTO.on)||S.arun)return;const d=AUTO.tom?tomorrowISO():todayISO(),noi=m=>{S.td.msg=gioPhut(Date.now())+' · '+m;if(S.tab==='auto')render(true)};
-  if(S.td.d===d)return;if(d===todayISO()&&gioNay()>GIOCUOI){S.td={d,lan:0,msg:''};return noi('Đã qua giờ đăng cuối trong ngày')}if(ngayNghi(d)){S.td={d,lan:0,msg:''};return noi('Ngày '+dmy(d)+' nghỉ, không đăng bài')}if(!ONWEB&&!AUTO.on)return noi('Bản mở từ file không tự hẹn bài, hãy mở bản trên link');if(!fbOk())return noi('Chưa nối Facebook trên bản này nên chưa tự hẹn bài được');
+  if(!laQL()||!(TUDONG||AUTO.on)||S.arun)return;/* Hùng chốt 26/12/2026: siêu thị cắt điện 22h, máy không tự thức buổi sáng, nên sau báo cáo 19h hẹn sẵn bài ngày mai bằng giá hôm nay. Sáng mở máy, agThay làm lại bài đổi giá hoặc hết hàng, tuChay hẹn thêm giờ còn thiếu */
+  const toi=!AUTO.tom&&new Date().getHours()>=GIOBC,d=AUTO.tom||toi?tomorrowISO():todayISO(),noi=m=>{S.td.msg=gioPhut(Date.now())+' · '+m;if(S.tab==='auto')render(true)};
+  if(S.td.d===d)return;if(S.td.n!==d){S.td.n=d;S.td.lan=0}if(d===todayISO()&&gioNay()>GIOCUOI){S.td={d,lan:0,msg:''};return noi('Đã qua giờ đăng cuối trong ngày')}if(ngayNghi(d)){S.td={d,lan:0,msg:''};return noi('Ngày '+dmy(d)+' nghỉ, không đăng bài')}if(!ONWEB&&!AUTO.on)return noi('Bản mở từ file không tự hẹn bài, hãy mở bản trên link');if(!fbOk())return noi('Chưa nối Facebook trên bản này nên chưa tự hẹn bài được');
   webChk=0;await webCheck();if(ERPW.key&&!ERPS.ask)await erpLoad(false);if(S.arun)return;
   if(!['erp','web'].includes(giaKH()))return noi('Đang chờ giá hôm nay, 10 phút nữa xem lại');
-  const r=await autoRun(false);if(!r)return noi('Tab khác đang hẹn bài');S.td.lan++;
+  const r=await autoRun(false,d);if(!r)return noi('Tab khác đang hẹn bài');S.td.lan++;
   /* còn lỗi hoặc chưa đủ hàng thì thử lại, tối đa 4 lần và tới trưa */
-  if(r.du||S.td.lan>=4||new Date().getHours()>=12){S.td={d,lan:0,msg:''};noi('Đã chạy xong cho ngày '+dmy(d))}else noi('Còn thiếu bài, 10 phút nữa chạy lại');
+  if(r.du||S.td.lan>=4||!toi&&new Date().getHours()>=12){S.td={d,lan:0,msg:''};noi('Đã chạy xong cho ngày '+dmy(d))}else noi('Còn thiếu bài, 10 phút nữa chạy lại');
 }
 setInterval(async()=>{await docKQ(false);lichNoi(lichDay0);lichNoi(lichSoat0);doiVong();if(new Date().getHours()>=7&&dayAge((TRD||{}).date)>0)trendLoad()},6e5);
 /* --- Giao diện tab Tự động --- */
@@ -4412,6 +4413,7 @@ function vKQ(){
 document.getElementById('erpbar').insertAdjacentHTML('afterend','<div id="tzbar" class="no-print"></div>');
 document.head.insertAdjacentHTML('beforeend','<style>#tzbar .eb{padding:10px 20px;background:#EFF6FF;color:#1E3A8A;border-bottom:1px solid var(--line);font-size:13.5px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}#tzbar .eb>span{flex:1 1 220px;min-width:0}@media(max-width:700px){#tzbar .eb{padding:10px 12px}}</style>');
 /* Báo cáo ngày ra lúc 19h: máy đăng bài tự đọc số từ Facebook, các máy quản lý khác lấy về từ bảng gia_doi */
+const maiTxt=()=>{const d=tomorrowISO(),L=NK.filter(r=>!r.loi&&r.id&&isoL(r.t)===d&&r.l!=='reel').sort((a,b)=>a.t-b.t);return'\n📅 Ngày mai: '+(ngayNghi(d)?'nghỉ, không đăng bài.':L.length?'đã hẹn sẵn '+L.length+'/'+mucTieu(d)+' bài ('+L.map(r=>gioPhut(r.t)+' '+r.tr).join(', ')+').':'chưa hẹn được bài nào.')};
 const tomNay=()=>{if(new Date().getHours()<GIOBC)return'';if(fbOk())return doiTinh().tom||'';const j=S.doi;return j&&isoL(Date.parse(j.at))===todayISO()?String(j.data.tom||''):''};
 let BCD='';
 setInterval(async()=>{const d=todayISO();if(BCD===d||new Date().getHours()<GIOBC||!laQL()||!TK)return;BCD=d;try{if(VONGP)await VONGP;await docKQ(false)}catch(e){console.warn('Báo cáo: '+e.message)}await doiVong();tzBar()},3e4);
@@ -4849,7 +4851,7 @@ function doiTinh(moi){
   const E=[];for(const p of fbOn()){if(p.loi)E.push(['r','Mã nối trang '+tenTr(p)+' đã hỏng, cần dán lại.']);else if(p.exp>0&&p.exp-Date.now()<7*864e5)E.push(['w','Mã nối trang '+tenTr(p)+' hết hạn ngày '+dmy(isoL(p.exp))+'.'])}
   if(gio>=9&&wd!==d)E.push(['w','Giá web hôm nay chưa quét được, mới nhất là '+(wd?dmy(wd):'chưa có')+'.']);if(may&&RL.n)for(const n of['apple','dd']){const c=rlCon(n,d).length;if(c<3)E.push(['i','Reel cho trang '+RLT[n][1]+' chỉ còn '+c+' cái.'])}
   for(const[lv,t]of E)can(lv,t,/reel/i.test(t)?['Thêm reel','a','den','auto#k-reel']:/Mã nối/.test(t)?['Mở tab Tự động','a','tab','auto']:null);A.canh=[E.some(x=>x[0]==='r')?'loi':E.length?'nhac':'ok',E.length?E.length+' điểm cần để ý.':'Mọi thứ chạy bình thường.',E.map(x=>x[1])];
-  const o={r:0,w:1,i:2};C.sort((a,b)=>o[a.lv]-o[b.lv]);DOIC={k,r:{kh:kh.slice(0,24),ag:A,can:C,tom:gio>=GIOBC&&may?bcText('ngay',d)+'\n🤖 Làm lại '+K1.filter(x=>/làm lại lần/.test(x.m)).length+' lần, thay bài vì giá đổi '+nkA('dang').filter(x=>/bỏ bài cũ/.test(x.m)).length+' lần, chờ duyệt '+GIUN+' bài.':''}};return DOIC.r;
+  const o={r:0,w:1,i:2};C.sort((a,b)=>o[a.lv]-o[b.lv]);DOIC={k,r:{kh:kh.slice(0,24),ag:A,can:C,tom:gio>=GIOBC&&may?bcText('ngay',d)+'\n🤖 Làm lại '+K1.filter(x=>/làm lại lần/.test(x.m)).length+' lần, thay bài vì giá đổi '+nkA('dang').filter(x=>/bỏ bài cũ/.test(x.m)).length+' lần, chờ duyệt '+GIUN+' bài.'+maiTxt():''}};return DOIC.r;
 }
 /* --- Gửi tình trạng lên máy chủ, máy khác lấy về --- */
 let GIUN=0,DGK='',DGT=0;
