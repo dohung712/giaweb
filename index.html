@@ -1146,23 +1146,32 @@ function dangGan(date,L){
   return M;
 }
 const nhomChinh=L=>{const c={};L.forEach(p=>{const n=nhomTrang(p);c[n]=(c[n]||0)+1});return Object.entries(c).sort((a,b)=>b[1]-a[1]||(b[0]==='dd')-(a[0]==='dd')).map(x=>x[0])[0]||'dd'};
+/* Hùng chốt 26/12/2026: bài tự đăng chỉ lấy món trong danh sách "ERP tốt nhất, Đà Nẵng có hàng, từ 2 triệu" (mức 1 và 2 ở tab Giá web). Giá ghi trong bài vẫn theo monKH: ERP của hôm nay, chưa có thì giá web của hôm nay */
+let FBDS=new Set(),FBDK='';
+function dsFB(){
+  const k=[uniKey(),todayISO(),tonSrc(),tonDay(),ST.ready?ST.n:0,tonVer()].join('|');
+  if(FBDK!==k){const s=S.web.site;S.web.site='';FBDS=new Set(webUni().filter(u=>u.code&&erpNhat(u)&&(hereU(u)>0||dnU(u)>0)).map(u=>u.code));S.web.site=s;FBDK=k}
+  return FBDS;
+}
 const khoaBai=(date,x)=>date+'|'+x.time+'|'+x.cat+(x.tach?'|'+x.nt:'');
 function postPlan(date){
-  const G=giaKH(),ALL=monKH(G);if(!ALL.length)return[];
+  const G=giaKH(),ALL=monKH(G),DS=dsFB();if(!ALL.length)return[];
   const DM=G==='web'?ALL:ALL.concat(dmWeb()),used=new Set(),tach=fbNh(),gan=dangGan(date,DM),MA=new Map(DM.map(p=>[p.code,p]));
   /* Giờ đã hẹn hoặc đang chờ duyệt: dựng lại đúng bài đó, các giờ khác không lặp món */
   const cuK=Object.keys(SENT).filter(k=>k.startsWith(date+'|')&&(Object.keys(SENT[k].pg||{[FBTZ]:1}).length||SENT[k].giu)),cuBai=time=>cuK.filter(k=>k.split('|')[1]===time&&!k.split('|')[2].startsWith('my:'));
   for(const k of cuK)for(const c of SENT[k].codes||[]){const p=MA.get(c);if(p)used.add(baseName(p.name)).add('ten:'+norm(tenDep(p)))}
   const lay=(time,cat,nt)=>{
     const c=PCAT[cat],sl=cat.startsWith('sl:'),min=cat==='acc'||cat==='dm'||sl?S.rule.minAcc:S.rule.min,items=[],ks=[],dem={},du2=[];
-    let L=(cat==='dm'?DM:ALL).filter(p=>c[1](p)&&(!sl||!nt||nhomTrang(p)===nt)&&p.disc>0&&p.sale>=min&&stockOk(p,S.rule.stock)&&!cpsCao(p)&&smartOk(p,date)).sort(S.smart!==false?smartSort:(a,b)=>b.dpct-a.dpct);L=[...L.filter(o351),...L.filter(p=>!o351(p))];
+    let L=(cat==='dm'?DM:ALL).filter(p=>DS.has(p.code)&&c[1](p)&&(!sl||!nt||nhomTrang(p)===nt)&&p.disc>0&&p.sale>=min&&stockOk(p,S.rule.stock)&&!cpsCao(p)&&!exSet(date).has(p.code)).sort(S.smart!==false?smartSort:(a,b)=>b.dpct-a.dpct);L=[...L.filter(o351),...L.filter(p=>!o351(p))];
     if(gan.size){const g=p=>gan.get(baseName(p.name))||'';L=[...L.filter(p=>!g(p)),...L.filter(g).sort((a,b)=>g(a).localeCompare(g(b)))]}
-    for(const p of L){
+    /* Mỗi nhóm nhỏ 2 món cho bài đa dạng; danh sách không đủ 3 món thì bỏ mức 2 này (vd. bài toàn tivi) */
+    const chon=rong=>{for(const p of L){
       const k=baseName(p.name),k2='ten:'+norm(tenDep(p));if(used.has(k)||used.has(k2)||!hinhBai(p))continue;
-      if(cat==='dm'||(cat==='acc'&&p._src==='web')){const g=p._g||gnU(p);if((dem[g]||0)>=2)continue;dem[g]=(dem[g]||0)+1}
+      if(cat==='dm'||(cat==='acc'&&p._src==='web')){const g=p._g||gnU(p);if(!rong&&(dem[g]||0)>=2)continue;dem[g]=(dem[g]||0)+1}
       /* Apple: mỗi dòng máy một món, để một bài không toàn Apple Watch khác cỡ */
       const d=cat==='apple'&&dongMay(p.name);if(d&&dem[d]){du2.push(p);continue}if(d)dem[d]=1;
-      used.add(k).add(k2);ks.push(k,k2);items.push(p);if(items.length===S.pn)break}
+      used.add(k).add(k2);ks.push(k,k2);items.push(p);if(items.length===S.pn)break}};
+    chon();if(items.length<3)chon(1);
     for(const p of du2){if(items.length>=Math.min(4,S.pn))break;const k=baseName(p.name);if(!used.has(k)){used.add(k);ks.push(k);items.push(p)}}
     if(items.length<3)ks.forEach(k=>used.delete(k));
     const x={time,cat,date,nt:c[5]||nt||nhomChinh(items),items,kc:chonKC(date,time,cat)};if(items.some(p=>p._day))x.day=items.map(p=>p._day||S.day).sort()[0];return x};
@@ -1508,7 +1517,7 @@ document.addEventListener('change',ev=>{const e=ev.target,d=e.dataset||{};
 
 function vPost(){
   const d=S.postDate||todayISO(),P=S.pcustom||postPlan(d);S._posts=P;
-  let h=head('📝 Bài đăng','Ngày thường 5 bài, thứ Sáu đến Chủ nhật 7 bài'+(fbNh()?', chia theo nhóm hàng của từng trang':'')+(RL.n?' · thêm '+RL.n+' reel mỗi trang':'')+' · chỉ chọn món đang giảm và còn hàng');
+  let h=head('📝 Bài đăng','Ngày thường 5 bài, thứ Sáu đến Chủ nhật 7 bài'+(fbNh()?', chia theo nhóm hàng của từng trang':'')+(RL.n?' · thêm '+RL.n+' reel mỗi trang':'')+' · chỉ lấy món ERP tốt nhất, Đà Nẵng có hàng, từ 2 triệu');
   h+=`<div class="row no-print" style="gap:8px;flex-wrap:wrap;margin-bottom:12px"><span>Ngày đăng</span><input type="date" data-pd="1" value="${d}" style="width:auto"><button class="btn" data-a="postsave">${S.pcustom?"💾 Lưu tất cả ảnh đang xem":"💾 Lưu cả ngày (ảnh + nội dung)"}</button></div>`;
   const G=giaKH();if(G==='web')h+='<div class="note">Hôm nay chưa có file giá ERP nên bài dùng giá web ngày '+dmy(todayISO())+'.</div>';if(G==='cu')h+='<div class="note">Giá đang có là của ngày '+dmy(S.day)+'. Bạn xem được, còn tool sẽ không tự hẹn bài bằng giá cũ.</div>';
   h+=chuaNoi();if(!S.pcustom)for(const[g,n]of dsThieuAnh())h+='<div class="note">Danh sách "'+esc(n)+'" lúc '+g+' chưa có món nào có ảnh đúng nên chưa thành bài. Bấm 🖼 Tạo ảnh ở danh sách đó để thêm ảnh cho từng món.</div>';if(tonSrc()!=='ton')h+='<div class="note">'+(tonSrc()?'Tồn theo '+(tonSrc()==='web'?'web':'file Dropbox')+' '+dmy(tonDay())+': đã bỏ món cả Đà Nẵng hết hàng.':'Chưa nạp tồn kho nên chưa loại được SP hết hàng.')+'</div>';
@@ -3252,7 +3261,7 @@ async function autoRun0(manual,ngay){
     if(G==='cu')throw new Error('Giá mới nhất là ngày '+dmy(S.day)+', chưa có giá ERP hay giá web của hôm nay. Tool không hẹn bài bằng giá cũ.');
     sentDoc();let P=await keHoach(date);const can=slotsOf(date).length,co=new Set(P.filter(x=>!x.cat.startsWith('my:')).map(x=>x.time)).size;
     log('Kế hoạch '+dmy(date)+': '+P.length+' bài, dùng giá '+(G==='erp'?'ERP':'web')+' hôm nay'+(S.smart!==false?' (chọn món thông minh)':''));
-    if(co<can)log('Mới đủ hàng có ảnh đúng cho '+co+'/'+can+' giờ đăng');for(const x of P)if(x.bo&&x.bo.length)log(x.time+' · chưa có ảnh đúng nên bỏ: '+x.bo.join(', '));for(const[g,n]of dsThieuAnh())log(g+' · danh sách "'+n+'" chưa có món nào có ảnh đúng nên chưa hẹn');
+    if(co<can)log('Danh sách ERP tốt nhất, Đà Nẵng có (từ 2 triệu) mới đủ món có ảnh cho '+co+'/'+can+' giờ đăng');for(const x of P)if(x.bo&&x.bo.length)log(x.time+' · chưa có ảnh đúng nên bỏ: '+x.bo.join(', '));for(const[g,n]of dsThieuAnh())log(g+' · danh sách "'+n+'" chưa có món nào có ảnh đúng nên chưa hẹn');
     if(!fbOk()){log('Chưa nối Facebook nên chưa hẹn được. Bấm "Lưu cả ngày" ở tab Bài đăng, hoặc nối Facebook bên dưới.');return KQ}
     const nhieu=fbNh(),TG=new Set(),gio=x=>new Date(date+'T'+x.time+':00').getTime(),som=()=>Date.now()+72e4,RP=reelNgay(date);
     /* giờ đã có bài: bài sắp đăng theo kế hoạch và bài đã lên trong ngày; reel không tính */
@@ -3333,7 +3342,7 @@ function vAuto(){
    <label>Món mỗi ảnh <select data-axi="pn" style="width:auto">${[3,4,5,6,8,10].map(n=>`<option ${S.pn===n?'selected':''}>${n}</option>`).join('')}</select></label>
    <label><input type="checkbox" data-axi="smart" ${S.smart!==false?'checked':''}> Chọn món thông minh</label></div>
   ${S.alog.length?`<pre style="margin:12px 0 0;white-space:pre-wrap;font:inherit;background:var(--bg);border-radius:8px;padding:10px">${esc(S.alog.join('\n'))}</pre>`:''}
-  <p class="muc" style="margin:10px 0 0">Điểm mỗi món = giá giảm + độ bán chạy + tồn kho + hợp gu của bạn + đang theo dõi. Món nào dưới độ chọn lọc sẽ bị bỏ, bài nào dưới 3 món thì lấy nhóm khác thay. Lỡ giờ thì tool bù tối đa 2 bài một ngày, cách bài khác 90 phút.</p></section>`;
+  <p class="muc" style="margin:10px 0 0">Điểm mỗi món = giá giảm + độ bán chạy + tồn kho + hợp gu của bạn + đang theo dõi. Bài tự đăng chỉ lấy món trong danh sách ERP tốt nhất, Đà Nẵng có hàng, từ 2 triệu (mức 1 và 2 ở Giá web), nên độ chọn lọc không áp cho bài đăng. Bài nào dưới 3 món thì lấy nhóm khác thay. Lỡ giờ thì tool bù tối đa 2 bài một ngày, cách bài khác 90 phút.</p></section>`;
   const P=postPlan(date);
   h+=`<section class="card"><div class="sec-h"><h2>${chuaNoi()?'Gợi ý bài':'Kế hoạch'} ${dmy(date)}</h2></div>${chuaNoi()}${P.length?P.map(x=>{const k=khoaBai(date,x),TR=trangCua(x.nt),c=TR.filter(p=>daDang(k,p.id)).length,sent=c||SENT[k];return`<div style="padding:8px 0;border-bottom:1px solid var(--line)"><b>${x.time} · ${esc(x.label||PCAT[x.cat][0])}</b>${denTrang(x)} ${sent?`<span class="dnc">· đã hẹn trên Facebook${TR.length>1?' ('+c+'/'+TR.length+' trang)':''}</span>`:''}<div style="margin-top:4px">${x.items.map(p=>`<div style="font-size:13px">${esc(shortN(p.name))} · <b>${fmt(p.sale)}đ</b> · -${Math.round(p.dpct*100)}% · điểm ${Math.round(score(p)*100)} <span class="muc">${esc(whyTags(p).join(' · '))}</span></div>`).join('')}</div></div>`}).join(''):'<p class="muc">Chưa đủ dữ liệu để lập kế hoạch.</p>'}${P.length&&fbNh()?fbOn().filter(g=>!P.some(x=>trangCua(x.nt).includes(g))).map(g=>`<p class="muc" style="margin:10px 0 0">⚠️ <b>${esc(tenTr(g))}</b> chưa có bài: chưa đủ 3 món đang giảm${g.nhom==='dm'?', hoặc giá web hôm nay chưa về':''}.</p>`).join(''):''}${reelNgay(date).map(r=>`<div style="padding:8px 0;border-bottom:1px solid var(--line)"><b>${gioPhut(r.t)} · 🎬 Reel</b> <span class="sub">→ ${esc(tenTr(r.p))}</span> ${SENT[r.k]?'<span class="dnc">· đã hẹn trên Facebook</span>':''}<div style="margin-top:4px;font-size:13px">${r.r?`${esc(r.r.ten)} · <a href="${esc(r.r.u)}" target="_blank" rel="noopener noreferrer">Xem ↗</a>${SENT[r.k]?'':` <button class="btn ghost sm" data-ax="rlbo" data-id="${esc(r.r.id)}">Đổi reel khác</button>`}`:'<span class="upc">hết reel mới, dán thêm link ở mục 🎬 Reel bên dưới</span>'}</div></div>`).join('')}</section>`;
   if(S.day){
