@@ -1261,7 +1261,7 @@ function postText(x){
     vui:p=>`👉 ${hotTag(p)}${tenDep(p)}: ${bold(fmt(p.sale))}đ${p.disc>0?` (giá niêm yết ${fmt(p.list)}đ)`:''}`}[kc];
   return`${le?chon(le.mo)+'\n':''}${dau}${giam}\n\n`+I.map(dong).join('\n')+(kc==='tuvan'?soNhanh(I):'')+
   (coKM(x)&&I.some(p=>gop(p))?`\n\n💳 Trả góp ${bold(0)}%: trả trước ${bold(KM.tra)}%, góp ${bold(KM.thang)} tháng. Số tiền góp từng món ghi trong ảnh.`:'')+
-  `\n\n⏳ Giá cập nhật ngày ${dmy(x.day||S.day)}, có thể thay đổi. Số lượng có hạn.\n${KETB[kc]}\n\n${dcBai(x.lh)}\n\n${ngoai()?'':(fbNh()&&NTAG[x.nt]||'#TopZone #TheGioiDiDong #TopZoneDaNang')+' '}${c[4]}${le?' '+le.tag:''}`;
+  `\n\n⏳ Giá cập nhật ngày ${dmy(x.day||S.day)}, có thể thay đổi. Số lượng có hạn.\n${KETB[kc]}\n\n${dcBai(x.lh)}\n\n${ngoai()?'':(x.tz?'#TopZone #TopZoneDaNang':fbNh()&&NTAG[x.nt]||'#TopZone #TheGioiDiDong #TopZoneDaNang')+' '}${c[4]}${le?' '+le.tag:''}`;
 }
 /* ========== Ảnh truyền thông: vẽ theo mẫu trong "10 Truyền Thông" ========== */
 const AF='Montserrat,"Be Vietnam Pro","Segoe UI Black","Segoe UI",Roboto,Arial,sans-serif';
@@ -3082,8 +3082,10 @@ const fbNh=()=>fbOn().length>0&&fbPs().length>1;
 const nhomMac=p=>{if(FBMD[p.id])return FBMD[p.id][0];const n=norm(p.name||'');return/dien may/.test(n)?'dm':/the gioi di dong|tgdd/.test(n)?'dd':/topzone|apple/.test(n)?'apple':''};
 if(fbPs().some(p=>p.nhom==null)){fbPs().forEach(p=>{if(p.nhom==null)p.nhom=nhomMac(p)});fbSave()}
 const tenTr=p=>FBMD[p.id]?FBMD[p.id][1]:p.name||p.id;
-/* Trang nhận nhóm hàng n. Nhóm chưa có trang thì về trang nhận điện thoại (Thế Giới Di Động). Máy chỉ nối một trang thì trang đó nhận hết */
-const trangCua=n=>{const P=fbOn();if(fbPs().length<2)return P;const a=P.filter(p=>!p.nhom||p.nhom===n);return a.length?a:P.filter(p=>p.nhom==='dd')};
+/* Trang nhận nhóm hàng n. Nhóm chưa có trang thì về trang nhận điện thoại (Thế Giới Di Động). Trang đó tắt thì TopZone nhận hàng nhóm này (Hùng chốt 26/12/2026). Máy chỉ nối một trang thì trang đó nhận hết */
+const trangCua=n=>{const P=fbOn();if(fbPs().length<2)return P;const co=k=>P.filter(p=>p.nhom===k),a=P.filter(p=>!p.nhom||p.nhom===n);if(a.length)return a;const d=co('dd');return d.length||n!=='dd'?d:co('apple')};
+/* Nhóm dùng để viết chữ và vẽ ảnh khi đăng lên trang p. Hàng nhóm điện thoại, phụ kiện nhờ trang TopZone thì giữ chữ của nhóm mình, không gắn chữ Apple */
+const ntTr=(p,x)=>p.nhom==='apple'&&x.nt==='dd'?'dd':p.nhom||x.nt;
 const denTrang=x=>{if(x.trang)return' <span class="sub">→ '+esc(x.trang)+'</span>';if(!x.nt||!fbNh())return'';const L=trangCua(x.nt);return' <span class="sub">→ '+(L.length?esc(L.map(tenTr).join(' · ')):'chưa có trang nhận')+'</span>'};
 /* Đã đăng/hẹn bài k lên trang id chưa: nhớ theo từng trang, trang lỗi thì chạy lại chỉ đăng trang đó */
 const daDang=(k,id)=>{const s=SENT[k];return!!s&&(s.pg?!!s.pg[id]:id===FBTZ)};
@@ -3178,7 +3180,7 @@ async function kiemBai(x,p,B){
   return L;
 }
 async function soanBai(x,p){
-  TRAN.clear();await sanSang([x]);const B=boAnh([x]);B.txt=postText({...x,lh:null});for(const a of B.L)if(!a.urls&&!a.blob)a.blob=await veRa(a);
+  TRAN.clear();await sanSang([x]);const B=boAnh([x]);B.txt=postText({...x,lh:null,tz:p.nhom==='apple'&&x.nt==='dd'});for(const a of B.L)if(!a.urls&&!a.blob)a.blob=await veRa(a);
   return{B,loi:await kiemBai(x,p,B)};
 }
 /* Làm lại 2 lần vẫn chưa đạt: giữ lại, chờ Chủ quản hoặc Quản lý duyệt */
@@ -3276,7 +3278,7 @@ async function autoRun0(manual,ngay){
       let bu=0;if(when<som()){const m=doiGio(date,BAN);if(!m){qua.push(x.time);continue}bu=1;log(x.time+' · đã qua giờ, bù lúc '+gioPhut(m));when=m;BAN.push(m)}
       const xong=[],giuL=[];for(const p of con){
         try{
-          let S1=await soanBai({...x,nt:p.nhom||x.nt},p);
+          let S1=await soanBai({...x,nt:ntTr(p,x)},p);
           /* chưa đạt thì làm lại tối đa 2 lần: đổi món gây lỗi, hoặc đổi màu ảnh */
           for(let lan=1;lan<=2&&S1.loi.length;lan++){
             const xau=[...new Set(S1.loi.flatMap(l=>l.c))],ly=[...new Set(S1.loi.map(l=>l.t))].join('. ');let y=null;
@@ -3284,11 +3286,11 @@ async function autoRun0(manual,ngay){
               if(y&&!xong.length){const da=new Set(P.slice(0,i+1).map(q=>khoaBai(date,q)));P=[...P.slice(0,i+1),...Q.filter(q=>!da.has(khoaBai(date,q)))]}
               if(!y){const I=x.items.filter(q=>!xau.includes(q.code));if(I.length>=(my(x.cat)?1:3))y={...x,items:I}}}
             else if(S1.loi.every(l=>l.m)){const K=Object.keys(KIEU);y={...x,kieu:K[(K.indexOf(x.kieu||kieuAuto(x.items,date,parseInt(x.time)||0))+1)%K.length]}}
-            if(!y)break;log(x.time+' · làm lại lần '+lan+': '+ly);agNk('duyet',x.time+' '+tenTr(p)+': làm lại lần '+lan+'. '+ly);x=P[i]={...y,sl:y.sl||x.sl};S1=await soanBai({...x,nt:p.nhom||x.nt},p);
+            if(!y)break;log(x.time+' · làm lại lần '+lan+': '+ly);agNk('duyet',x.time+' '+tenTr(p)+': làm lại lần '+lan+'. '+ly);x=P[i]={...y,sl:y.sl||x.sl};S1=await soanBai({...x,nt:ntTr(p,x)},p);
           }
-          if(S1.loi.length){await giuBai({...x,nt:p.nhom||x.nt},p,when,key,S1);giuL.push(tenTr(p));KQ.giu++;continue}
+          if(S1.loi.length){await giuBai({...x,nt:ntTr(p,x)},p,when,key,S1);giuL.push(tenTr(p));KQ.giu++;continue}
           const mon=x.items.map(q=>q.code),nk={k:key,t:when,c:nhomTen(x),n:x.nt,ten:x.items.map(tenNgan),g:x.items.map(giaGoc),kc:x.kc,sl:x.sl};let r;
-          try{r=await fbGui([{...x,nt:p.nhom||x.nt}],p,when,S1.B)}catch(e){nkGhi({...nk,pg:p.id,tr:tenTr(p),loi:e.message});lichThem({k:key,p,t:when,nhom:nk.c,mon:x.items,loi:e.message});throw e}
+          try{r=await fbGui([{...x,nt:ntTr(p,x)}],p,when,S1.B)}catch(e){nkGhi({...nk,pg:p.id,tr:tenTr(p),loi:e.message});lichThem({k:key,p,t:when,nhom:nk.c,mon:x.items,loi:e.message});throw e}
           ghiDang(key,p.id,r.id,mon);SENT[key].kc=x.kc;sentSave();nkGhi({...nk,pg:p.id,tr:tenTr(p),id:r.id});lichThem({k:key,p,t:when,nhom:nk.c,mon:x.items,r});if(r.thieu.length)log(x.time+' · chưa có ảnh gốc: '+r.thieu.join(', '));xong.push(tenTr(p));TG.add(p.id);KQ.moi++}
         catch(e){KQ.loi++;log(x.time+' · '+(nhieu?tenTr(p)+' · ':'')+'lỗi: '+e.message);agNk('dang',x.time+' '+tenTr(p)+': lỗi, '+e.message)}
       }
@@ -3988,7 +3990,7 @@ function chiaTrang(it){
 }
 function wPosts(items,pg){
   const g=[...new Set(items.map(p=>p._g))],hs=[...new Set(items.map(p=>p.hang).filter(Boolean))],t=g.length===1?'GIÁ TỐT: '+g[0].toUpperCase():hs.length===1&&items.every(p=>p.hang)?hs[0].toUpperCase()+' GIÁ TỐT':'GIÁ TỐT HÔM NAY';
-  const P=chunkPosts('w:'+Date.now()+(pg?'.'+pg.id:'')+':',t,items,'Đã chọn'),day=items.map(p=>p._day).filter(Boolean).sort()[0];P.forEach(x=>{x.day=day;if(pg){x.trang=tenTr(pg);x.nt=pg.nhom}});return P;
+  const P=chunkPosts('w:'+Date.now()+(pg?'.'+pg.id:'')+':',t,items,'Đã chọn'),day=items.map(p=>p._day).filter(Boolean).sort()[0];P.forEach(x=>{x.day=day;if(pg){x.trang=tenTr(pg);x.nt=ntTr(pg,{nt:nhomChinh(x.items)});x.tz=pg.nhom==='apple'&&x.nt==='dd'}});return P;
 }
 /* Các món đang chọn, chia thành bài cho từng trang. da = trang vừa đăng đúng các món này trong 1 giờ, tool không đăng lại */
 function wLap(){
