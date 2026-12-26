@@ -3509,10 +3509,10 @@ async function webFetch(manual){
     const q='?t='+Date.now(),ri=await fetch(base+'index.json'+q);if(!ri.ok)throw new Error(ri.status===404?'chưa thấy dữ liệu tại địa chỉ này (kho giaweb chưa tạo hoặc chưa quét lần nào)':'HTTP '+ri.status);const idx=await ri.json();
 const nhe=f=>fetch(base+f+q).then(r=>r.ok?r.json():null).catch(()=>null),cu={tgdd:WEB.tgdd,dmx:WEB.dmx},dau=!cu.tgdd&&!cu.dmx;
     const chinh=async s=>{const r=await fetch(base+s+'.json'+q);if(!r.ok)throw new Error(s+': HTTP '+r.status);const j=await r.json();if(dau){WEB[s]=j;webIndex();if(S.tab==='web')render(true)}return j},pD1=chinh('tgdd'),pD2=chinh('dmx');pD2.catch(()=>{});
-    const[D1,D2,TN,TZ,CP]=await Promise.all([pD1,pD2,nhe('ton-dn.json'),nhe('tz.json'),nhe('cps.json')]),H=WEBH;
+    const[D1,D2,TN,TZ,CP,KA]=await Promise.all([pD1,pD2,nhe('ton-dn.json'),nhe('tz.json'),nhe('cps.json'),nhe('anh.json')]),H=WEBH;
     /* giá đang giữ của ngày cũ thành lịch sử luôn, khỏi tải lại */
     for(const s of['tgdd','dmx']){const o=cu[s],n=s==='tgdd'?D1:D2;if(o&&o.date<n.date&&!(H[o.date]||{})[s])(H[o.date]=H[o.date]||{})[s]=webGon(o)}
-    WEB.tgdd=D1;WEB.dmx=D2;webStore('tgdd',D1);webStore('dmx',D2);if(TN){WTON=TN;kvPut('web_ton',TN)}if(TZ&&TZ.items){WEB.tz=TZ;webStore('tz',TZ)}if(CP&&CP.m){CPS=CP;kvPut('web_cps',CP)}
+    WEB.tgdd=D1;WEB.dmx=D2;webStore('tgdd',D1);webStore('dmx',D2);if(TN){WTON=TN;kvPut('web_ton',TN)}if(TZ&&TZ.items){WEB.tz=TZ;webStore('tz',TZ)}if(CP&&CP.m){CPS=CP;kvPut('web_cps',CP)}if(KA&&KA.m){KHO=KA;kvPut('web_anh',KA)}
     WTRY=WTRY.at===idx.at?{at:idx.at,n:WTRY.n+1}:{at:idx.at,n:0};AUTO_AT=[D1,D2].some(d=>d.at!==idx.at)&&WTRY.n<2?'':idx.at;kvPut('web_at',AUTO_AT);if(!AUTO_AT)setTimeout(()=>{webChk=0;webCheck()},WLAI);webIndex();
     webSu(base,idx,D1.date);S.wmsg='Đã cập nhật giá web ngày '+dmy(D1.date);return true;
   }catch(e){S.wmsg='Không tải được dữ liệu giá web: '+e.message;return false}
@@ -3534,11 +3534,11 @@ let AUTO_AT='',webChk=0,tzHoi=0,WTRY={},WLAI=36e4; /* giờ quét mới mà file
 /* Có bản quét mới hơn trên mạng thì tự tải */
 async function webCheck(){
   if(!/^(https:\/\/|http:\/\/127\.0\.0\.1)/.test(AUTO.webUrl||'')||Date.now()-webChk<6e5)return;webChk=Date.now();
-  try{const r=await fetch(AUTO.webUrl.replace(/\/?$/,'/')+'index.json?t='+Date.now());if(r.ok&&((await r.json()).at!==AUTO_AT||(!WEB.tz&&!tzHoi++)))await webFetch(false)}catch(e){}
+  try{const r=await fetch(AUTO.webUrl.replace(/\/?$/,'/')+'index.json?t='+Date.now());if(r.ok&&((await r.json()).at!==AUTO_AT||(!(WEB.tz&&KHO)&&!tzHoi++)))await webFetch(false)}catch(e){}
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)webCheck()});
 async function webInit(){
-  S.wload=ONWEB;try{const D=await Promise.all(WS.map(s=>kvGet('web_'+s)));WS.forEach((s,i)=>{if(D[i])WEB[s]=D[i]});CPS=await kvGet('web_cps')||null;WEBH=(await kvGet('web_hist'))||{};webIndex();WTON=await kvGet('web_ton');AUTO_AT=(await kvGet('web_at'))||'';render(true);
+  S.wload=ONWEB;try{const D=await Promise.all(WS.map(s=>kvGet('web_'+s)));WS.forEach((s,i)=>{if(D[i])WEB[s]=D[i]});CPS=await kvGet('web_cps')||null;KHO=await kvGet('web_anh')||null;WEBH=(await kvGet('web_hist'))||{};webIndex();WTON=await kvGet('web_ton');AUTO_AT=(await kvGet('web_at'))||'';render(true);
     await webCheck()}catch(e){console.error(e)}
   if(S.wload){S.wload=false;render(true)}
 }
@@ -3552,8 +3552,9 @@ const laQL=()=>!ONWEB||!!TK&&(TK.role==='owner'||TK.role==='manager'),laChu=()=>
 const isMgr=()=>laQL()&&(!ONWEB||localStorage.getItem('pt_mgr')!=='0');
 /* Người của siêu thị khác: chỉ có giá web, Theo dõi, Tạo ảnh. Không giá ERP, không tồn 351, không lịch đăng. Ảnh ghi tên siêu thị của họ */
 const ngoai=()=>!!TK&&!!TK.sieuthi;
-/* cdn.tgdd.vn chặn trang web khác nhúng ảnh nên trên link chỉ dùng ảnh ở máy chủ cho phép */
-const imgUrl=im=>{const u=!im?'':/^https:\/\//.test(im)?im:'https://cdn.tgdd.vn/'+im;return ONWEB&&u.startsWith('https://cdn.tgdd.vn/')?'':u};
+/* cdn.tgdd.vn chặn trang web khác nhúng ảnh nên trên link chỉ dùng ảnh ở máy chủ cho phép, hoặc ảnh trong kho riêng data/anh (300 món, v44) */
+const khoUrl=im=>{const f=KHO&&KHO.m&&Object.hasOwn(KHO.m,im)?KHO.m[im]:'',b=(AUTO.webUrl||'').replace(/\/?$/,'/');return/^\d+-[0-9a-f]{6}\.webp$/.test(f)&&/^(https:\/\/|http:\/\/127\.0\.0\.1)/.test(b)?b+'anh/'+f:''};
+const imgUrl=im=>{const u=!im?'':/^https:\/\//.test(im)?im:'https://cdn.tgdd.vn/'+im;return ONWEB&&u.startsWith('https://cdn.tgdd.vn/')?khoUrl(im):u};
 const uImg=u=>{const s=imgUrl(u.im);if(s)return s;const p=photoOf(u);return p?p.src:''};
 const erpDay=p=>p.cf||p.date||S.day;
 const dayAge=d=>d?Math.round((Date.parse(todayISO())-Date.parse(d))/864e5):99;
@@ -3586,7 +3587,7 @@ function erpUni(){
 }
 
 /* --- Tồn: ưu tiên file tồn Dropbox còn mới, không có thì dùng tồn từng siêu thị trên web --- */
-let WTON=null,TONE=null,TKC=new Map(),TKK='';
+let KHO=null,WTON=null,TONE=null,TKC=new Map(),TKK='';
 const is351=n=>/351 nguyen huu tho/.test(norm(n));
 /* 'ton' = file tồn nạp trên máy này, 'erp' = tồn đi kèm giá ERP trên link, 'web' = tồn quét từ web */
 const tonSrc=()=>{if(ngoai())return'';const f=ST.ready&&(!TONE||ST.date>TONE.date)?'ton':TONE?'erp':'',d=f==='ton'?ST.date:TONE&&TONE.date;if(S.web.ts==='web'&&WTON)return'web';if(f&&(S.web.ts==='file'||!WTON||dayAge(d)<=3))return f;return WTON?'web':''};
@@ -4907,7 +4908,8 @@ function doiTinh(moi){
   A.chon=[ngayNghi(nd)?'nghi':!co?'lam':nTG<sl?'nhac':'ok',ngayNghi(nd)?'Ngày '+dmy(nd)+' nghỉ, không chọn món.':co?'Kế hoạch '+dmy(nd)+': '+nTG+'/'+sl+' giờ đủ món'+(lai?', '+lai+' món đăng lại vì bài trước nhiều tương tác':'')+'.':'Đang chờ giá hôm nay.',P.map(x=>x.time+' '+(x.label||PCAT[x.cat][0])+': '+x.items.map(tenNgan).join(', '))];
   const dem={};P.forEach(x=>{if(x.kc)dem[x.kc]=(dem[x.kc]||0)+1});A.viet=[co?'ok':'lam',(le?'Theo dịp '+le.n+'. ':'')+(P.length?'Kiểu chữ: '+Object.entries(dem).map(([a,b])=>KC[a].toLowerCase()+' '+b+' bài').join(', ')+'.':'Chưa có bài để viết.'),P.filter(x=>x.kc).map(x=>x.time+' '+KC[x.kc]+': '+postText(x).split('\n').slice(0,2).join(' ').normalize('NFKC'))];
   /* Ảnh */
-  const top=V.filter(p=>stockOk(p,S.rule.stock)).sort(smartSort).slice(0,60),kh=top.filter(p=>!hinhBai(p)),ANH=ANHQ.length>0&&ANHN>2,nhieuThieu=kh.length*2>=top.length&&kh.length>0;
+  /* Bài tự đăng chỉ lấy món từ 2 triệu, còn hàng ở Đà Nẵng, CellphoneS không rẻ hơn, nên chỉ đếm ảnh thiếu trong nhóm đó */
+  const top=V.filter(p=>p.sale>=DEFMIN&&stockOk(p,S.rule.stock)&&!cpsCao(p)&&(s=>!s||s.here>0||s.dn>0)(stkOf(p.code))).sort(smartSort).slice(0,60),kh=top.filter(p=>!hinhBai(p)),ANH=ANHQ.length>0&&ANHN>2,nhieuThieu=kh.length*2>=top.length&&kh.length>0;
   if(nhieuThieu)can('i',kh.length+' trong '+top.length+' món nên đẩy nhất chưa có ảnh đúng nên không lên bài được. Bạn thêm ảnh thật của món là tool dùng ngay.',['Thêm ảnh','ax','agtanh']);
   A.anh=[ANH?'loi':nhieuThieu?'nhac':'ok',ANH?'Còn '+ANHQ.length+' ảnh chưa lưu được lên Drive: '+S.anhLoi+'.':kh.length?kh.length+'/'+top.length+' món nên đẩy chưa có ảnh đúng nên bị bỏ qua.':'Đủ ảnh đúng cho '+top.length+' món nên đẩy.',kh.slice(0,12).map(p=>'Thiếu ảnh: '+tenNgan(p))];if(ANH)can('w','Còn '+ANHQ.length+' ảnh chưa lên được Drive.',['Gửi lại','ax','anhday']);
   /* Kiểm duyệt, Đăng bài */
