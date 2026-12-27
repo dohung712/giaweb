@@ -411,6 +411,10 @@ body.mob .locr{margin-top:8px}
 @media(max-width:1000px){.tdw{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:700px){.tdn{width:auto}.tdn button{flex:1 1 auto;padding:9px 6px;font-size:13.5px}.tdc h2 .sub{display:block;margin:2px 0 0}.tdr{grid-template-columns:52px minmax(0,1fr) auto;gap:4px 10px;align-items:start}.tda,.tda img{width:52px;height:52px}.tdt{grid-column:2/4}.tdd{grid-column:2;text-align:left;display:flex;gap:8px;align-items:center}.tdr .ckb{grid-column:3;min-height:40px;min-width:40px;justify-content:flex-end}.tdb .wt{display:block}.tdb.wq{padding:12px}}
 .tdg .old{text-decoration:none;font-size:14px}
+/* ===== v51: Video giá ===== */
+.vdl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr));gap:12px}.vdc{display:grid;grid-template-columns:200px minmax(0,1fr);gap:16px;margin:0;align-items:start}.vdc video{width:100%;aspect-ratio:9/16;background:#111;border-radius:10px}
+.vdc h3{font-size:16px;line-height:1.35;margin:4px 0}.vdc p{margin:4px 0}.vdg b{font-size:21px;color:#C8000F}.vdg s{color:var(--mut)}.vdc .btn{display:block;width:100%;margin:8px 0 0}.vdc .note{margin:8px 0}.vdc pre{white-space:pre-wrap;font-family:inherit;font-size:13px}
+@media(max-width:560px){.vdc{grid-template-columns:130px minmax(0,1fr);gap:12px}}
 </style>
 </head><body>
 <script>if(/^https?:$/.test(location.protocol))document.body.className='chuavao'</script>
@@ -814,8 +818,8 @@ function colorSplit(name){
   while(t.length>2&&isC(t[t.length-1]))col.unshift(t.pop());
   return{base:t.join(' '),color:col.join(' ')};
 }
-const TABS=[['ctl','🏠 Hôm nay'],['web','🌐 Giá web'],['erp','🏷 Giá ERP'],['overview','📊 Tổng quan'],['seg','🎯 Phân khúc giá'],['products','🗂 Sản phẩm'],['compare','⇄ So sánh'],['history','📈 Lịch sử & xu hướng'],['watch','⭐ Theo dõi'],['stock','📦 Tồn kho'],['pmh','🎁 PMH'],['auto','🚀 Tự động'],['lich','📅 Sắp đăng'],['post','📝 Bài đăng'],['kq','📊 Kết quả đăng'],['poster','🖼 Tạo ảnh'],['dung','👀 Ai dùng tool'],['quyen','👥 Cấp quyền']];
-const NAVG=[{k:'ctl'},{k:'web'},{k:'erp'},{g:'Phân tích',i:'📊',t:['overview','seg','products','compare','history']},{k:'watch'},{g:'Kho & khuyến mãi',i:'📦',t:['stock','pmh']},{g:'Đăng bài',i:'📣',t:['auto','lich','post','kq']},{k:'poster'},{g:'Quản trị',i:'🛡',t:['dung','quyen']}];
+const TABS=[['ctl','🏠 Hôm nay'],['web','🌐 Giá web'],['erp','🏷 Giá ERP'],['overview','📊 Tổng quan'],['seg','🎯 Phân khúc giá'],['products','🗂 Sản phẩm'],['compare','⇄ So sánh'],['history','📈 Lịch sử & xu hướng'],['watch','⭐ Theo dõi'],['stock','📦 Tồn kho'],['pmh','🎁 PMH'],['auto','🚀 Tự động'],['lich','📅 Sắp đăng'],['video','🎬 Video giá'],['post','📝 Bài đăng'],['kq','📊 Kết quả đăng'],['poster','🖼 Tạo ảnh'],['dung','👀 Ai dùng tool'],['quyen','👥 Cấp quyền']];
+const NAVG=[{k:'ctl'},{k:'web'},{k:'erp'},{g:'Phân tích',i:'📊',t:['overview','seg','products','compare','history']},{k:'watch'},{g:'Kho & khuyến mãi',i:'📦',t:['stock','pmh']},{g:'Đăng bài',i:'📣',t:['auto','lich','video','post','kq']},{k:'poster'},{g:'Quản trị',i:'🛡',t:['dung','quyen']}];
 /* Tab đã gộp vào tab khác */
 const TABCU={agent:'ctl',saved:'watch',tgdd:'erp',trend:'history'},tabMoi=k=>TABCU[k]||k;
 /* Bản nhân viên trên màn hình điện thoại */
@@ -824,7 +828,7 @@ S.menu='';const tabNV=()=>ngoai()?['web','watch','poster']:['web','erp','watch',
 /* Số yêu cầu đang chờ duyệt, chỉ chủ quản thấy */
 const soXin=()=>laChu()&&TK.xin>0?`<b class="nbd" title="${TK.xin} yêu cầu chờ duyệt">${TK.xin}</b>`:'';
 function renderNav(){
-  const mg=isMgr();tkNut();$('#mgbtn').hidden=!(mg&&ONWEB);document.body.classList.toggle('staff',!mg);document.body.classList.toggle('mob',mobNV());document.body.classList.toggle('ngoai',ngoai());const tg=['web','erp'].includes(S.tab);document.body.classList.toggle('tg',tg);if(!mobNV()&&!tg)document.body.classList.remove('locmo');document.body.classList.toggle('noside',!mg||['web','erp','quyen','lich','dung'].includes(S.tab));
+  const mg=isMgr();tkNut();$('#mgbtn').hidden=!(mg&&ONWEB);document.body.classList.toggle('staff',!mg);document.body.classList.toggle('mob',mobNV());document.body.classList.toggle('ngoai',ngoai());const tg=['web','erp'].includes(S.tab);document.body.classList.toggle('tg',tg);if(!mobNV()&&!tg)document.body.classList.remove('locmo');document.body.classList.toggle('noside',!mg||['web','erp','quyen','lich','dung','video'].includes(S.tab));
   const L=Object.fromEntries(TABS),bare=k=>String(L[k]).replace(/^\S+\s/,'');
   const btn=k=>{const x=k==='quyen'?soXin():'';return`<button class="${S.tab===k?'on':''}${x?' cx':''}" data-a="tab" data-k="${k}">${L[k]}${k==='ctl'&&S.canN?`<b class="nbd">${S.canN}</b>`:''}${x}</button>`};
   if(!mg){$('#nav').innerHTML=tabNV().map(k=>{const[i,...c]=L[k].split(' ');return`<button class="${S.tab===k?'on':''}" ${S.tab===k?'aria-current="page"':''} data-a="tab" data-k="${k}"><i>${i}</i><span>${c.join(' ')}</span></button>`}).join('')+(laQL()?`<button class="mgr" data-ax="mgr"><i>⚙</i><span>Quản lý${soXin()}</span></button>`:'');return}
@@ -863,10 +867,10 @@ function renderMain(){
   if(!S.snaps.length&&ONWEB&&S.tab==='watch'){m.innerHTML=head('⭐ Theo dõi','Các món bạn đã bấm ☆')+(watchWeb()||empty('Chưa theo dõi món nào','Vào 🌐 Giá web, bấm ☆ ở món bạn quan tâm.'));return}
   if(ngoai()&&S.tab==='poster'&&!webUni().length){m.innerHTML=S.wload?empty('Đang tải giá web…','Lần đầu mất vài giây, các lần sau mở là có ngay.'):empty('Chưa có dữ liệu giá web','Vào 🌐 Giá web, bấm 🔄 để tải lại.');return}
   if(!S.snaps.length&&!isMgr()&&!ngoai()&&S.tab==='poster'){m.innerHTML=empty('Tạo ảnh từ giá siêu thị cần mã','Nhập mã ở thanh phía trên. Chưa có mã thì vào 🌐 Giá web, chạm vào ảnh các món rồi bấm Tạo ảnh & bài đăng.');return}
-  if(!S.snaps.length&&!ngoai()&&!['web','erp','kq','quyen','lich','dung'].includes(S.tab)&&!(ONWEB&&S.tab==='ctl')&&!(['auto','post'].includes(S.tab)&&giaKH())&&!(ST.ready&&S.tab==='stock')){if(ONWEB){m.innerHTML=`<div class="card empty"><h2>Máy này chưa có giá siêu thị</h2><p>Nhập mã xem giá ở khung <b>🔒 Nhập mã để xem giá siêu thị</b> phía trên, chỉ cần nhập một lần.<br>Chưa có mã thì vẫn xem được giá web.</p><p><button class="btn" data-a="tab" data-k="web">🌐 Mở Giá web</button> <button class="btn ghost" data-a="pickfile">Chọn file giá .xlsx trên máy</button></p></div>`+(S.tab==='auto'?vFb():'');return}
+  if(!S.snaps.length&&!ngoai()&&!['web','erp','kq','quyen','lich','dung','video'].includes(S.tab)&&!(ONWEB&&S.tab==='ctl')&&!(['auto','post'].includes(S.tab)&&giaKH())&&!(ST.ready&&S.tab==='stock')){if(ONWEB){m.innerHTML=`<div class="card empty"><h2>Máy này chưa có giá siêu thị</h2><p>Nhập mã xem giá ở khung <b>🔒 Nhập mã để xem giá siêu thị</b> phía trên, chỉ cần nhập một lần.<br>Chưa có mã thì vẫn xem được giá web.</p><p><button class="btn" data-a="tab" data-k="web">🌐 Mở Giá web</button> <button class="btn ghost" data-a="pickfile">Chọn file giá .xlsx trên máy</button></p></div>`+(S.tab==='auto'?vFb():'');return}
     m.innerHTML=`<div class="card empty"><h2>Bắt đầu: kéo thả file giá vào khung bên trái</h2><p>Dùng các file <b>Gia DT 13.12.xlsx</b>, <b>Gia LT 13.12.xlsx</b>… xuất từ ERP (mẫu 58; Tivi/Tủ lạnh mẫu 97, Gia dụng mẫu 81).<br><br>• Nạp <b>1 ngày</b> → phân tích giá trong ngày: giá tốt nhất, top giảm theo nhóm hàng.<br>• Nạp <b>2 ngày</b> → so sánh tăng/giảm, top thay đổi.<br>• Nạp thêm mỗi ngày → xem lịch sử giá từng sản phẩm.</p><p><button class="btn" data-a="pickfile">Chọn file .xlsx / sao lưu</button> <button class="btn ghost" data-a="pickdir">Chọn thư mục</button></p></div>`+(S.tab==='auto'?vFb():'');return}
   if(S.tab==='compare'&&!S.cmp)S.tab='overview';
-  const v={ctl:vCtl,overview:vOverview,watch:vWatch,seg:vSeg,products:vProducts,compare:vCompare,history:vHistory,stock:vStock,pmh:vPmh,poster:vPoster,post:vPost,auto:vAuto,web:vWeb,erp:vErp,kq:vKQ,quyen:vQuyen,lich:vLich,dung:vDung}[S.tab]();
+  const v={ctl:vCtl,overview:vOverview,watch:vWatch,seg:vSeg,products:vProducts,compare:vCompare,history:vHistory,stock:vStock,pmh:vPmh,poster:vPoster,post:vPost,auto:vAuto,web:vWeb,erp:vErp,kq:vKQ,quyen:vQuyen,lich:vLich,dung:vDung,video:vVideo}[S.tab]();
   m.innerHTML=(S.tab==='overview'?smartCard():isMgr()||['web','erp'].includes(S.tab)?'':alertBanner())+v;Object.keys(TC).forEach(mountTable);
   if(S.tab==='poster')drawPosterNow();
   if(S.tab==='history')drawHistory();
@@ -930,7 +934,7 @@ function qFacet(){
 }
 const PRC=[['1999999|0','Từ 2 triệu'],['2e6|5e6','2 – 5 triệu'],['5e6|10e6','5 – 10 triệu'],['10e6|20e6','10 – 20 triệu'],['20e6|0','Trên 20 triệu'],['0|2e6','Dưới 2 triệu'],['0|0','Mọi giá']];
 function qbarRender(){
-  const el=$('#qbar');if(!el)return;document.body.classList.remove('coq');if(['ctl','kq','lich','auto','post','quyen','dung'].includes(S.tab)){el.style.display='none';return}
+  const el=$('#qbar');if(!el)return;document.body.classList.remove('coq');if(['ctl','kq','lich','auto','post','quyen','dung','video'].includes(S.tab)){el.style.display='none';return}
   const web=S.tab==='web'||!S.day;if((web&&!WEB.tgdd&&!WEB.dmx)||(!S.day&&S.tab!=='web'&&!(ngoai()&&S.tab==='poster'))){el.style.display='none';return}
   el.style.display='';document.body.classList.add('coq');try{localStorage.setItem('pt_fs',JSON.stringify(qfState()))}catch(_){}
   const q=$('#qq');if(q&&document.activeElement!==q)q.value=S.gq;
@@ -5731,6 +5735,95 @@ document.addEventListener('click',ev=>{
   const quet=n=>{if(n.nodeType===3)return doi(n);if(n.nodeType!==1||n.closest(BO))return;const w=document.createTreeWalker(n,4),L=[];while(w.nextNode())L.push(w.currentNode);L.forEach(doi)};
   quet(document.body);new MutationObserver(R=>{for(const r of R)r.addedNodes.forEach(quet)}).observe(document.body,{childList:true,subtree:true});
 })();
+
+/* ========== v51: Video giá ==========
+   Máy ở siêu thị dựng video bằng Lam-Video\video_gia.py, mỗi video một file .mp4 và một file .json trong 4-Video-gia.
+   Trang này đọc thư mục đó để Chủ quản, Quản lý xem, duyệt rồi đăng. Không có video nào tự lên trang.
+   Video tính trong 5 bài của trang: trang còn bài chờ hôm nay thì video lấy giờ của bài gần nhất, không thì đăng ngay khi trang chưa đủ bài. */
+S.vd={L:null,at:0,loi:'',ban:'',ten:''};const VDU=new Map(),VDK={'hoi-thoai':'💬 Hội thoại','doan-gia':'🎯 Đoán giá'};
+async function vdDir(hoi){const h=await kvGet('dir_vid');if(!h)return null;S.vd.ten=h.name;const o={mode:'readwrite'};if(await h.queryPermission(o)==='granted')return h;return hoi&&await h.requestPermission(o)==='granted'?h:null}
+async function vdTai(hoi){
+  const C=S.vd;C.at=Date.now();C.loi='';
+  try{
+    const h=await vdDir(hoi);if(!h){C.L=null;if(S.tab==='video')render(true);return}
+    const T=new Map(),L=[];for await(const[n,f]of h.entries())if(f.kind==='file')T.set(n,f);
+    for(const[n,f]of T)if(/^\d{4}-\d\d-\d\d-.+\.json$/.test(n))try{const v=JSON.parse(await(await f.getFile()).text()),m=T.get(v.id+'.mp4');if(v.v===1&&v.id+'.json'===n&&m){v.f=m;v.bia=T.get(v.id+'.jpg');L.push(v)}}catch(e){console.warn('Bỏ qua '+n+': '+e.message)}
+    L.sort((a,b)=>String(b.luc).localeCompare(String(a.luc)));
+    for(const v of L.filter(v=>!v.tt).concat(L.filter(v=>v.tt).slice(0,6))){const f=await v.f.getFile(),k=v.id+f.lastModified;let u=VDU.get(v.id);if(!u||u.k!==k){if(u)URL.revokeObjectURL(u.u);VDU.set(v.id,u={k,u:URL.createObjectURL(f)})}v.url=u.u;if(v.bia&&!u.b)u.b=URL.createObjectURL(await v.bia.getFile());v.anhbia=u.b||''}
+    C.L=L;
+  }catch(e){C.loi=e.message}
+  if(S.tab==='video')render(true);
+}
+/* Ghi trạng thái vào file .json cạnh video, để máy nào mở thư mục cũng thấy */
+async function vdGhi(v,o){Object.assign(v,o);const h=await vdDir(true);if(!h)throw new Error('chưa được phép ghi vào thư mục video');const{f,bia,url,anhbia,...x}=v,w=await(await h.getFileHandle(v.id+'.json',{create:true})).createWritable();await w.write(JSON.stringify(x,null,1));await w.close()}
+/* Soi giá trong video với giá đang có trong tool. Sai một điểm là không cho đăng */
+function vdSoi(v){
+  const L=[],p=giaMap().get(v.ma);if(!p)return{L:['Tool chưa có giá hôm nay của món này'],T:[]};const g=ghs(p);
+  if(dayAge(v.ngay)>1)L.push('Video ghi giá ngày '+dmy(v.ngay)+', cần dựng lại');
+  if(Math.abs(g.sale-v.gia)>=1000)L.push('Giá đã đổi: trong video '+fmt(v.gia)+'đ, hiện nay '+fmt(g.sale)+'đ');
+  if(!!g.sale0!==!!v.hs)L.push('Phần ghi giá HS-SV trong video không còn đúng');
+  const n=nghiGia(p);if(n)L.push('Nghi sai giá: '+n);if(!stockOk(p,S.rule.stock))L.push('Đà Nẵng hết hàng');if(cpsCao(p))L.push('CellphoneS đang rẻ hơn');
+  return{L,p,T:trangCua(nhomTrang(p))};
+}
+function vdTxt(v,p,pg){
+  const g=ghs(p),nt=nhomTrang(p),mo=v.kieu==='doan-gia'?'🎯 '+v.moc+'\nBạn chọn A, B hay C? Bình luận đáp án trước khi coi hết video nha!':'💬 '+v.moc;
+  return`${mo}\n\n✅ ${tenDep(p)}\n     👉 ${bold(fmt(g.sale))}đ (giá niêm yết ${fmt(v.niemyet)}đ)${hsDong(g)}\n\n🔖 Chưa mua liền thì lưu lại, khi nào mua nhắn tin cho page để hỏi giá mới nhất.\n⏳ Giá cập nhật ngày ${dmy(v.ngay)}, có thể thay đổi. Số lượng có hạn.\n\n${dcBai()}\n\n${(pg.nhom==='apple'&&nt==='dd'?'#TopZone #TopZoneDaNang':NTAG[nt]||'#TopZone #TheGioiDiDong #TopZoneDaNang')} #Reels`;
+}
+async function vdGui(pg,f,txt,when){
+  const fd=new FormData();fd.append('source',f,'video.mp4');fd.append('description',txt);fd.append('published',when?'false':'true');
+  if(when){fd.append('scheduled_publish_time',String(Math.floor(when/1000)));fd.append('unpublished_content_type','SCHEDULED')}fd.append('access_token',pg.token);
+  const j=await(await fetch(AUTO.fbBase.replace('//graph.facebook','//graph-video.facebook')+'/'+encodeURIComponent(pg.id)+'/videos',{method:'POST',body:fd})).json();
+  if(j.error){const c=fbChan(j.error);if(c)khoaLai(pg.id,c,'Facebook báo: '+j.error.message);throw new Error(j.error.message)}if(!j.id)throw new Error('Facebook không trả mã video');return j;
+}
+/* Giờ cho video hôm nay: bài ảnh còn chờ gần nhất (cách ít nhất 30 phút), hoặc đăng ngay nếu trang chưa đủ bài */
+async function vdGio(pg){
+  const d=todayISO(),nay=Date.now();if(ngayNghi(d))throw new Error('hôm nay đã đánh dấu nghỉ');if(gioNay()>GIOCUOI)throw new Error('đã quá '+GIOCUOI+', mai mở lại trang này để duyệt');
+  const A=NK.filter(r=>r.pg===pg.id&&r.id&&!r.loi&&isoL(r.t)===d&&!(r.kq&&r.kq.mat)),r=A.filter(r=>!['reel','video'].includes(r.l)&&r.t>nay+18e5).sort((a,b)=>a.t-b.t)[0];
+  if(r)return{r,t:r.t,k:r.k};
+  if(A.length+(await GIU()).filter(b=>b.pg===pg.id&&b.d===d).length>=BAITR)throw new Error('trang đã đủ '+BAITR+' bài hôm nay và không còn bài nào chờ để nhường giờ');
+  return{r:null,t:0,k:d+'|'+gioNay()+'|video'};
+}
+const vdDang=(id,pid)=>khoaMot('tz-hen',async()=>{
+  const v=(S.vd.L||[]).find(x=>x.id===id),pg=fbDang().find(p=>p.id===pid);if(!v||v.tt)throw new Error('video này đã xử lý rồi');if(!pg)throw new Error('trang này chưa nối hoặc đang bị khoá trên máy này');if(S.arun)throw new Error('tool đang hẹn bài, đợi xong rồi bấm lại');
+  if(!await vdDir(true))throw new Error('chưa được phép ghi vào thư mục video');
+  const s=vdSoi(v);if(s.L.length)throw new Error(s.L[0]);const G=await vdGio(pg),txt=vdTxt(v,s.p,pg),j=await vdGui(pg,await v.f.getFile(),txt,G.t),t=G.t||Date.now();
+  /* video đã nằm trên Facebook: từ đây lỗi gì cũng phải ghi lại đã gửi, để không đăng hai lần */
+  let nhac='';if(G.r)try{await boHen(G.r,'Nhường giờ cho video '+v.ten)}catch(e){nhac='Chưa bỏ được bài ảnh lúc '+gioPhut(G.t)+' ('+e.message+'), vào Meta Business Suite xoá giúp'}
+  ghiDang(G.k,pg.id,j.id,[v.ma]);nkGhi({k:G.k,t,l:'video',c:'🎬 Video giá',n:nhomTrang(s.p),ten:[tenNgan(s.p)],g:[giaGoc(s.p)],pg:pg.id,tr:tenTr(pg),id:j.id});
+  let B=null;try{if(v.bia)B={L:[{loai:'poster',ten:'Ảnh bìa video',blob:await v.bia.getFile()}],thieu:[]}}catch(e){}
+  lichThem({k:G.k,p:pg,t,nhom:'🎬 Video giá',mon:[s.p],r:{id:j.id,txt,B,ph:['x']}});agNk('dang',gioPhut(t)+' '+tenTr(pg)+(G.t?': đã hẹn video ':': đã đăng video ')+v.ten);
+  try{await vdGhi(v,{tt:'dang',trang:tenTr(pg),dang:new Date(t).toISOString(),fb:j.id})}catch(e){v.tt='dang';nhac=nhac||'Đã gửi Facebook nhưng chưa ghi được vào thư mục: '+e.message}
+  return(G.t?'Đã hẹn video lúc '+gioPhut(t)+' trên '+tenTr(pg)+(nhac?'':', thay bài ảnh giờ đó'):'Đã đăng video lên '+tenTr(pg)+', Facebook xử lý vài phút mới hiện')+(nhac?'. '+nhac:'');
+}).then(m=>m||Promise.reject(new Error('tab khác đang hẹn bài, thử lại sau một phút')));
+function vVideo(){
+  const C=S.vd;if(Date.now()-C.at>6e4)setTimeout(()=>vdTai(false));
+  let h=head('🎬 Video giá','Video ngắn dựng từ giá hôm nay: khách xem, tò mò giá, lưu lại rồi nhắn mình. Xem hết video rồi mới bấm duyệt.');
+  if(!window.showDirectoryPicker)return h+empty('Mở trang này trên máy tính ở siêu thị','Trình duyệt này không đọc được thư mục video. Dùng Chrome hoặc Edge trên máy tính.');
+  h+=`<div class="row no-print" style="gap:8px;flex-wrap:wrap;margin-bottom:12px"><button class="btn ${C.L?'ghost ':''}sm" data-vd="chon">📁 ${C.ten?'Đổi thư mục':'Chọn thư mục 4-Video-gia'}</button>${C.ten?`<button class="btn ${C.L?'ghost ':''}sm" data-vd="tai">🔄 ${C.L?'Tải lại':'Mở thư mục '+esc(C.ten)}</button>`:''}</div>`;
+  if(C.loi)h+=`<div class="note">Chưa đọc được thư mục: ${esc(C.loi)}</div>`;
+  if(!C.L)return h+empty('Chưa mở thư mục video','Bấm nút phía trên, chọn <b>Dropbox › Tool 2027 › Lam-Video › 4-Video-gia</b>. Chỉ chọn một lần, máy sẽ nhớ.');
+  const cho=C.L.filter(v=>!v.tt),xong=C.L.filter(v=>v.tt).slice(0,6);
+  h+=cho.length?`<h2 class="lcd">Chờ duyệt (${cho.length})</h2><div class="vdl">${cho.map(vdThe).join('')}</div>`:empty('Không có video nào chờ duyệt','Muốn có video mới: bấm đúp <b>Lam-video-gia.cmd</b> trong thư mục Lam-Video, hoặc nhắn Claude "làm video giá".');
+  if(xong.length)h+=`<h2 class="lcd">Đã xử lý gần đây</h2><div class="vdl">${xong.map(vdThe).join('')}</div>`;
+  return h;
+}
+function vdThe(v){
+  const s=v.tt?null:vdSoi(v),ban=S.vd.ban===v.id;
+  return`<article class="card vdc"><video src="${esc(v.url||'')}" poster="${esc(v.anhbia||'')}" controls playsinline preload="metadata"></video><div><div class="muc">${VDK[v.kieu]||'🎬 Video'} · ${Math.round(v.dai)} giây</div><h3>${esc(v.ten)}</h3><p class="vdg"><b>${fmt(v.gia)}đ</b> <s>${fmt(v.niemyet)}đ</s></p><p class="muc">Giá ngày ${dmy(v.ngay)}${v.hs?', '+HSCHU:''}</p>`+
+  (v.tt==='dang'?`<div class="note i">Đã gửi lên ${esc(v.trang||'')}, giờ đăng ${gioPhut(Date.parse(v.dang))} ngày ${dmy(isoL(Date.parse(v.dang)))}</div>`:v.tt?'<div class="note i">Đã bỏ, video vẫn còn trong thư mục</div>':
+  (s.L.length?`<div class="note">${s.L.map(esc).join('<br>')}</div>`:!fbOk()?'<div class="note i">Máy này chưa nối Facebook nên chỉ xem và tải được. Duyệt ở máy đăng bài.</div>':!s.T.length?'<div class="note">Chưa có trang nào nhận nhóm hàng này</div>':s.T.map(p=>`<button class="btn" data-vd="dang" data-k="${esc(v.id)}" data-p="${esc(p.id)}" ${S.vd.ban?'disabled':''}>${ban?'Đang gửi…':'✅ Duyệt, đăng lên '+esc(tenTr(p))}</button>`).join(''))+`<button class="btn ghost" data-vd="bo" data-k="${esc(v.id)}" ${S.vd.ban?'disabled':''}>Bỏ video này</button>`)+
+  `<button class="btn ghost" data-vd="luu" data-k="${esc(v.id)}">⬇ Tải video</button>${s&&s.p?`<details><summary>Nội dung bài</summary><pre>${esc(vdTxt(v,s.p,s.T[0]||{}))}</pre></details>`:''}</div></article>`;
+}
+document.addEventListener('click',async ev=>{
+  const b=ev.target.closest('[data-vd]');if(!b||b.disabled)return;const a=b.dataset.vd,v=(S.vd.L||[]).find(x=>x.id===b.dataset.k);
+  try{
+    if(a==='chon'){const h=await showDirectoryPicker({id:'tz-vid',mode:'readwrite'});await kvPut('dir_vid',h);S.vd.ten=h.name;await vdTai(true)}
+    if(a==='tai')await vdTai(true);
+    if(a==='luu'&&v)download(await v.f.getFile(),v.id+'.mp4');
+    if(a==='bo'&&v){await vdGhi(v,{tt:'bo'});toast('Đã bỏ, video vẫn còn trong thư mục');render(true)}
+    if(a==='dang'&&v&&!S.vd.ban){S.vd.ban=v.id;render(true);try{toast(await vdDang(v.id,b.dataset.p))}finally{S.vd.ban='';render(true)}}
+  }catch(e){if(e.name!=='AbortError'){toast('Chưa làm được: '+e.message)}}
+});
 
 /* ========== Khởi động ========== */
 (async()=>{
