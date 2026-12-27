@@ -5,7 +5,7 @@
 - **Giá đối thủ:** `doithu.py` đọc trang danh mục CellphoneS (chậm, theo robots.txt) và ghép với hàng mình.
 - **Giá và tồn siêu thị:** `data/erp.bin` đã khóa bằng mã do quản lý đặt (AES-256, HMAC). Không có mã thì không mở được. `data/erp-info.json` chỉ có thời điểm cập nhật.
 
-Các trang TGDĐ, ĐMX không trả lời máy chủ GitHub (thử 22/12/2026), nên máy ở siêu thị tự quét lúc 7h30 và đưa thư mục `data` lên.
+Các trang TGDĐ, ĐMX không trả lời máy chủ GitHub (thử 22/12/2026), nên một điện thoại Android ở Việt Nam quét lúc 7h15 và 22h (thư mục `dien-thoai`), máy ở siêu thị dự phòng.
 - `data/tgdd.json`, `data/dmx.json`, `data/tz.json`: bản mới nhất.
 - `data/cps.json`: giá CellphoneS của những món ghép được. `data/cps-trang.txt`: các trang cần đọc, tự chọn lại sau 30 ngày.
 - `data/ton-dn.json`: siêu thị nào ở Đà Nẵng còn hàng theo web (món từ 2 triệu, trừ đồng hồ thời trang), gồm cả quầy TopZone 351.
