@@ -5767,9 +5767,11 @@ function vdSoi(v){
 }
 /* v52: địa chỉ theo nhóm hàng và Zalo OA, Hùng chốt 27/12/2026 */
 const vdDC=nt=>ngoai()?dcBai():dcBai().replace(/^[^\n]*/,nt==='dm'?'ĐIỆN MÁY XANH – TOPZONE':'TOPZONE – TGDĐ')+'\n📲 Zalo OA Topzone 351 Nguyễn Hữu Thọ: https://zalo.me/339593261672212957';
+/* v53: loạt video hoạt hình tên Chuyện nhà 351, mỗi trang đếm tập riêng, chỉ tính video đã đăng */
+const vdTap=(v,pg)=>v.kieu!=='hoat-hinh'?0:v.tap||1+Math.max(0,...(S.vd.L||[]).filter(x=>x!==v&&x.tt==='dang'&&x.tap&&x.trang===tenTr(pg)).map(x=>x.tap));
 function vdTxt(v,p,pg){
-  const g=ghs(p),nt=nhomTrang(p),mo=v.kieu==='doan-gia'?'🎯 '+v.moc+'\nBạn chọn A, B hay C? Bình luận đáp án trước khi coi hết video nha!':'💬 '+v.moc;
-  return`${mo}\n\n✅ ${tenDep(p)}\n     👉 ${bold(fmt(g.sale))}đ (giá niêm yết ${fmt(v.niemyet)}đ)${hsDong(g)}\n\n🔖 Chưa mua liền thì lưu lại, khi nào mua nhắn tin cho page hoặc Zalo để hỏi giá mới nhất.\n⏳ Giá cập nhật ngày ${dmy(v.ngay)}, có thể thay đổi. Số lượng có hạn.\n\n${vdDC(nt)}\n\n${(pg.nhom==='apple'&&nt==='dd'?'#TopZone #TopZoneDaNang':NTAG[nt]||'#TopZone #TheGioiDiDong #TopZoneDaNang')} #Reels`;
+  const g=ghs(p),nt=nhomTrang(p),tap=pg.id?vdTap(v,pg):0,mo=v.kieu==='hoat-hinh'?'🎭 Chuyện nhà 351'+(tap?', tập '+tap:'')+': '+v.moc:v.kieu==='doan-gia'?'🎯 '+v.moc+'\nBạn chọn A, B hay C? Bình luận đáp án trước khi coi hết video nha!':'💬 '+v.moc;
+  return`${mo}\n\n✅ ${tenDep(p)}\n     👉 ${bold(fmt(g.sale))}đ (giá niêm yết ${fmt(v.niemyet)}đ)${hsDong(g)}\n\n🔖 Chưa mua liền thì lưu lại, khi nào mua nhắn tin cho page hoặc Zalo để hỏi giá mới nhất.\n💬 Cần giá hôm nay, cứ hỏi dưới bình luận.\n⏳ Giá cập nhật ngày ${dmy(v.ngay)}, có thể thay đổi. Số lượng có hạn.\n\n${vdDC(nt)}\n\n${(pg.nhom==='apple'&&nt==='dd'?'#TopZone #TopZoneDaNang':NTAG[nt]||'#TopZone #TheGioiDiDong #TopZoneDaNang')} #Reels`;
 }
 async function vdGui(pg,f,txt,when){
   const fd=new FormData();fd.append('source',f,'video.mp4');fd.append('description',txt);fd.append('published',when?'false':'true');
@@ -5794,7 +5796,7 @@ const vdDang=(id,pid)=>khoaMot('tz-hen',async()=>{
   ghiDang(G.k,pg.id,j.id,[v.ma]);nkGhi({k:G.k,t,l:'video',c:'🎬 Video giá',n:nhomTrang(s.p),ten:[tenNgan(s.p)],g:[giaGoc(s.p)],pg:pg.id,tr:tenTr(pg),id:j.id});
   let B=null;try{if(v.bia)B={L:[{loai:'poster',ten:'Ảnh bìa video',blob:await v.bia.getFile()}],thieu:[]}}catch(e){}
   lichThem({k:G.k,p:pg,t,nhom:'🎬 Video giá',mon:[s.p],r:{id:j.id,txt,B,ph:['x']}});agNk('dang',gioPhut(t)+' '+tenTr(pg)+(G.t?': đã hẹn video ':': đã đăng video ')+v.ten);
-  try{await vdGhi(v,{tt:'dang',trang:tenTr(pg),dang:new Date(t).toISOString(),fb:j.id})}catch(e){v.tt='dang';nhac=nhac||'Đã gửi Facebook nhưng chưa ghi được vào thư mục: '+e.message}
+  try{const tap=vdTap(v,pg);await vdGhi(v,{tt:'dang',...(tap?{tap}:{}),trang:tenTr(pg),dang:new Date(t).toISOString(),fb:j.id})}catch(e){v.tt='dang';nhac=nhac||'Đã gửi Facebook nhưng chưa ghi được vào thư mục: '+e.message}
   return(G.t?'Đã hẹn video lúc '+gioPhut(t)+' trên '+tenTr(pg)+(nhac?'':', thay bài ảnh giờ đó'):'Đã đăng video lên '+tenTr(pg)+', Facebook xử lý vài phút mới hiện')+(nhac?'. '+nhac:'');
 }).then(m=>m||Promise.reject(new Error('tab khác đang hẹn bài, thử lại sau một phút')));
 function vVideo(){
