@@ -5,12 +5,22 @@
 main() {
   export PATH="${PREFIX:-/data/data/com.termux/files/usr}/bin:$PATH" LANG=C.UTF-8 PYTHONIOENCODING=utf-8 GIT_TERMINAL_PROMPT=0
   cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 1
-  local log="${NHAT_KY:-$HOME/giaweb-nhat-ky.txt}" khoa="$PWD/.git/dang-quet" tam="$PWD/.git/tam-gia" py=python r lan f cp=''
+  local log="${NHAT_KY:-$HOME/giaweb-nhat-ky.txt}" khoa="$PWD/.git/dang-quet" tam="$PWD/.git/tam-gia" py=python r lan f cp='' cu_pid nhip=''
   ghi() { echo "$(date '+%d/%m %H:%M:%S') $*" | tee -a "$log"; }
   [ -f "$log" ] && [ "$(wc -l < "$log")" -gt 2000 ] && { tail -500 "$log" > "$log.moi"; mv "$log.moi" "$log"; }
-  [ -d "$khoa" ] && [ -n "$(find "$khoa" -maxdepth 0 -mmin +120)" ] && rmdir "$khoa"
-  mkdir "$khoa" 2>/dev/null || { ghi 'Bo qua: lan truoc chua xong'; exit 1; }
-  trap 'rmdir "$khoa" 2>/dev/null' EXIT
+  # Khoa ghi so tien trinh. Android hay tat ngang ung dung: tien trinh do khong con thi bo khoa cu
+  if [ -d "$khoa" ]; then
+    cu_pid=$(cat "$khoa.pid" 2>/dev/null)
+    if [ -n "$cu_pid" ] && [ "$cu_pid" != $$ ] && [ -r "/proc/$cu_pid/cmdline" ] && tr '\0' ' ' 2>/dev/null < "/proc/$cu_pid/cmdline" | grep -q 'quet\.sh' && [ -z "$(find "$khoa" -maxdepth 0 -mmin +120)" ]; then
+      ghi 'Dang quet roi, khong chay chong'; exit 3
+    fi
+    ghi 'Lan truoc bi tat giua chung, quet lai tu dau'; rmdir "$khoa"
+  fi
+  mkdir "$khoa" 2>/dev/null || { ghi 'Dang quet roi, khong chay chong'; exit 3; }
+  echo $$ > "$khoa.pid"
+  trap 'rm -f "$khoa.pid"; rmdir "$khoa" 2>/dev/null; [ -n "$nhip" ] && kill "$nhip" 2>/dev/null' EXIT
+  # Dang mo man hinh thi moi phut bao mot dong de biet may con chay
+  if [ -t 1 ]; then ( p=0; while sleep 60; do p=$((p+1)); echo "  ... dang quet, $p phut"; done ) & nhip=$!; fi
   command -v termux-wake-lock >/dev/null && termux-wake-lock
   ghi 'Bat dau'
   # Mang co the chua san sang: thu 5 lan

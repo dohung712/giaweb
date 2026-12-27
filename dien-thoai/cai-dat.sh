@@ -1,7 +1,11 @@
 #!/data/data/com.termux/files/usr/bin/bash
 # Cai bo quet gia len dien thoai Android cu (Termux). Chay lai bao nhieu lan cung duoc.
 [ -n "$PREFIX" ] && [ -d /data/data/com.termux ] || { echo 'Chi chay trong ung dung Termux.'; exit 1; }
-KHO="$HOME/giaweb"; MA="$HOME/.giaweb-ma"
+KHO="$HOME/giaweb"; MA="$HOME/.giaweb-ma"; KHOA="$KHO/.git/dang-quet"; MAU='dien-thoai/quet\.sh|scrape\.py|doithu\.py'
+[ -f "$HOME/giaweb-nhat-ky.txt" ] && { echo '--- Nhat ky lan truoc:'; tail -n 8 "$HOME/giaweb-nhat-ky.txt"; echo '---'; }
+# Dang quet ma cai de len thi mat phan gia vua quet. Muon bo lan dang chay: bash cai.sh lai
+if [ "$1" = lai ]; then pkill -9 -f "$MAU"; rm -f "$KHOA.pid"; rmdir "$KHOA" 2>/dev/null
+elif [ -d "$KHOA" ] && pgrep -f "$MAU" >/dev/null; then echo 'Dien thoai DANG QUET, cu de yen, khong can cai lai. Muon quet lai tu dau: bash cai.sh lai'; exit 0; fi
 echo '1/5 Cai phan mem...'
 export DEBIAN_FRONTEND=noninteractive
 pkg update -y -o Dpkg::Options::=--force-confold && pkg install -y -o Dpkg::Options::=--force-confold python git cronie || { echo 'Cai loi. Kiem tra mang roi chay lai.'; exit 1; }
