@@ -4903,7 +4903,7 @@ async function docBL(tay){
     }catch(e){loi=e.message}
   }
   if(DEM.size)await nkSua(N=>{for(const r of N)if(DEM.has(r.pg+r.id))r.nha=DEM.get(r.pg+r.id)});
-  BLS={at:nay,L:L.sort((a,b)=>b.t-a.t).slice(0,60),loi,quyen};
+  BLS={at:nay,L:L.filter(c=>!AGS.bl[c.id]).sort((a,b)=>b.t-a.t).slice(0,60),loi,quyen};
 }
 async function blGui0(p,id,txt){
   const f=new FormData();f.append('message',txt);f.append('access_token',p.token);
@@ -4915,16 +4915,16 @@ async function blGui(id,txt){
 }
 /* Hùng chốt 27/12/2026: khách bình luận 5 phút mà chưa ai trả lời thì tool tự trả lời.
    Chỉ trả lời bình luận có từ lúc bật. Mỗi người mỗi bài một lần. Câu nào dễ trả lời sai thì để người trả lời, kèm lý do */
-const TLCHO=3e5,TLGIO=15,blCho=()=>BLS.L.filter(c=>c.ly||!(AGS.tl&&AGS.tl.on&&c.t>=AGS.tl.tu));
+const TLCHO=3e5,TLGIO=15,blCho=()=>BLS.L.filter(c=>!AGS.bl[c.id]&&(c.ly||!(AGS.tl&&AGS.tl.on)));/* đang bật tự trả lời thì chỉ hiện câu cần người; bình luận có trước lúc bật coi như đã xong (Hùng chốt 27/12/2026) */
 const TLHOI=/tra gop|\bgop\b|tra cham|tra truoc|con hang|con khong|con ko|\bcon k\b|san hang|het chua|co san|\bgia\b|bao nhieu|nhieu tien|\bbn\b|\bbnh\b|\bib\b|inbox|\brep\b|dia chi|o dau|cho nao|duong nao|shop dau|may gio|mo cua/;
 function tlXet(c,r){
   let m=c.message||'';for(const t of c.message_tags||[])if(t.name)m=m.split(t.name).join(' ');
-  const n=' '+norm(m)+' ',ly=t=>({ly:t}),gia=/\bgia\b|bao nhieu|nhieu tien|\bbn\b|\bbnh\b|\bib\b|inbox|\brep\b|gop|tra cham|tra truoc/.test(n);
+  const n=(' '+norm(m)+' ').replace(/\bgia (?:qua |cuc |sieu |that |rat )?(?:tot|iu+|yeu|ok\w*|re|mem|dinh|xin|hat de|hop ly|on|ngon)\b(?! (?:qua )?(?:khong|ko|k|hon|nhat|hong|hok)\b)/g,'khen')/* khen giá thì cảm ơn, không báo giá */,ly=t=>({ly:t}),gia=/\bgia\b|bao nhieu|nhieu tien|\bbn\b|\bbnh\b|\bib\b|inbox|\brep\b|gop|tra cham|tra truoc/.test(n);
   if(n.replace(/[^a-z0-9]/g,'').length<2)return{bo:1};
   if(/https?:|www\.|\.(com|vn|net|me)\b/i.test(m))return ly('Bình luận có đường link');
   if(/(?:\+?84|0)(?:[ .-]?\d){8,10}(?!\d)/.test(m))return{ly:'Khách để lại số điện thoại, nên gọi ngay',gap:1};
   if(/khieu nai|lua dao|\blua\b|that vong|te qua|qua te|khong hai long|ko hai long|bi hu\b|bi loi|bi hong|thai do|boc phot|hoan tien|tra hang|hang gia\b|hang nhai|\bxao\b|treo dau de|chan qua|dung mua|khong nen mua/.test(n))return{ly:'Khách chưa hài lòng',gap:1};
-  if(/dat qua|mac qua|dat the|mac the|dat hon|mac hon|re hon|cho khac|ben kia|cellphone|fpt|hoang ha|bot (duoc )?(khong|ko|k|them)|giam them|bot them/.test(n))return ly('Khách so giá hoặc xin bớt');
+  if(/dat qua|mac qua|dat the|mac the|dat hon|mac hon|re hon|tot hon|cho khac|ben kia|cellphone|fpt|hoang ha|bot (duoc )?(khong|ko|k|them)|giam them|bot them/.test(n))return ly('Khách so giá hoặc xin bớt');
   if(/bao hanh|sua chua|doi tra|len doi|thu cu|doi cu|giao hang|\bship\b|qua tang|tang gi|khuyen mai gi|danh gia|gop y|tuyen dung|tuyen nhan|viec lam/.test(n))return ly('Câu hỏi riêng, cần người trả lời');
   const hoi=TLHOI.test(n);if(!hoi&&!(r.g||[]).length&&/\?|\b(khong|ko|sao|nao|may|gi|chua|bao gio|khi nao)\b/.test(n)||!hoi&&/\?/.test(m))return ly('Câu hỏi riêng, cần người trả lời');
   let t;if(!hoi)t='Dạ chào bạn. Shop cảm ơn bạn đã quan tâm. Cần giá hay hàng của món nào bạn cứ nhắn shop nhé. Cần gấp bạn gọi Hùng 0935 55 77 38 hoặc Dinh 0909 936 989 ạ.';
@@ -4935,7 +4935,7 @@ function tlXet(c,r){
   }
   /* đổi câu chào và câu kết để các câu trả lời không giống hệt nhau */
   const h=bamSo(c.id),A=['Dạ chào bạn. ','Dạ shop chào bạn ạ. ','Chào bạn, shop trả lời bạn đây ạ. '],Z=[' Cần gấp bạn gọi Hùng 0935 55 77 38 hoặc Dinh 0909 936 989 ạ.',' Bạn nhắn tin cho shop hoặc gọi 0935 55 77 38 để được tư vấn thêm nhé.',' Bạn ghé 351 Nguyễn Hữu Thọ hoặc nhắn tin, shop hỗ trợ ngay ạ.'];
-  return{txt:t.replace(A[0],A[h%3]).replace(Z[0],Z[(h>>>3)%3])};
+  return{goc:t,hoi,txt:t.replace(A[0],A[h%3]).replace(Z[0],Z[(h>>>3)%3])};
 }
 async function tlVong0(){
   if(!fbOk()||!(AUTO.on||TUDONG)||ngoai())return 0;if(!AGS.tl){AGS.tl={on:true,tu:Date.now()};agLuu()}if(!AGS.tl.on)return 0;
@@ -4944,13 +4944,17 @@ async function tlVong0(){
   for(const p of fbDang()){
     if(p.khoaBl>Date.now())continue;let j;try{j=await(await fetch(AUTO.fbBase+'/'+E(p.id)+'/published_posts?limit=40&fields='+F+'&access_token='+E(p.token))).json()}catch(e){continue}
     if(j.error||!Array.isArray(j.data)){const c=j.error&&fbChan(j.error);p.khoaBl=Date.now()+(c||18e5);fbSave();continue}
-    const nay=Date.now(),L=[];for(const x of j.data)for(const c of(x.comments||{}).data||[]){const t=Date.parse(c.created_time);if(!(t>=AGS.tl.tu)||nay-t<TLCHO||nay-t>2*864e5||AGS.bl[c.id]||!c.message||laNha(c.from,p.id)||((c.comments||{}).data||[]).some(y=>(y.from||{}).id===p.id))continue;L.push({c,x,t})}
+    const nay=Date.now(),L=[];for(const x of j.data)for(const c of(x.comments||{}).data||[]){const t=Date.parse(c.created_time);
+      if(((c.comments||{}).data||[]).some(y=>(y.from||{}).id===p.id)&&BLS.L.some(y=>y.id===c.id)){BLS.L=BLS.L.filter(y=>y.id!==c.id);doi=1}
+      if(!(t>=AGS.tl.tu)||nay-t<TLCHO||nay-t>2*864e5||AGS.bl[c.id]||!c.message||laNha(c.from,p.id)||((c.comments||{}).data||[]).some(y=>(y.from||{}).id===p.id))continue;L.push({c,x,t})}
     for(const{c,x,t}of L.sort((a,b)=>a.t-b.t)){
-      if(!AGS.tl.on)return n;const r=NK.find(r=>r.pg===p.id&&!r.loi&&(r.id2||r.id)===x.id)||{},fid=(c.from||{}).id||'',ko=x.id+'|'+fid;let K=!fid?{ly:'Không rõ người bình luận'}:AGS.tln[ko]?{ly:'Khách hỏi thêm sau khi tool đã trả lời'}:tlXet(c,r);
-      if(K.bo){AGS.bl[c.id]=nay;agLuu();continue}
+      if(!AGS.tl.on)return n;const r=NK.find(r=>r.pg===p.id&&!r.loi&&(r.id2||r.id)===x.id)||{},fid=(c.from||{}).id||'',ko=x.id+'|'+fid;let K=fid&&AGS.tln[ko]?{ly:'Khách hỏi thêm sau khi tool đã trả lời'}:tlXet(c,r);
+      /* Facebook giấu tên hầu hết khách (from trống) nên không biết ai với ai: cùng bài, cùng câu trả lời, viết gần nhau thì chỉ trả lời một lần */
+      const kt=x.id+'|#'+bamSo(K.goc||'');if(!fid&&K.txt&&AGS.tln[kt]&&Math.abs(t-AGS.tln[kt])<(K.hoi?6e5:36e5))K={bo:1};
+      if(K.bo){AGS.bl[c.id]=nay;if(BLS.L.some(y=>y.id===c.id)){BLS.L=BLS.L.filter(y=>y.id!==c.id);doi=1}agLuu();continue}
       if(K.txt){
         if(AGS.tlN.filter(y=>y.pg===p.id&&y.t>Date.now()-36e5).length>=TLGIO||n>=5)break;
-        try{if(n)await new Promise(z=>setTimeout(z,window.__tlnhanh||3e3+Math.random()*4e3));await blGui0(p,c.id,K.txt);n++;AGS.tln[ko]=Date.now();AGS.tlN=[...AGS.tlN,{t:Date.now(),pg:p.id,tr:tenTr(p),ten:c.from.name||'Khách',m:c.message.slice(0,200),tl:K.txt,lk:/^https:\/\//.test(x.permalink_url||'')?x.permalink_url:''}].slice(-40);agNk('bl','Tự trả lời một khách ở trang '+tenTr(p)+' lúc '+gioPhut(Date.now()));agLuu();doi=1;continue}
+        try{if(n)await new Promise(z=>setTimeout(z,window.__tlnhanh||8e3+Math.random()*12e3));await blGui0(p,c.id,K.txt);n++;if(fid)AGS.tln[ko]=Date.now();else AGS.tln[kt]=t;AGS.tlN=[...AGS.tlN,{t:Date.now(),pg:p.id,tr:tenTr(p),ten:(c.from||{}).name||'Khách',m:c.message.slice(0,200),tl:K.txt,lk:/^https:\/\//.test(x.permalink_url||'')?x.permalink_url:''}].slice(-40);agNk('bl','Tự trả lời một khách ở trang '+tenTr(p)+' lúc '+gioPhut(Date.now()));agLuu();doi=1;continue}
         catch(e){const ch=fbChan(e);if(ch||[10,200].includes(e.code)){p.khoaBl=Date.now()+(ch?6*36e5:36e5);fbSave();agNk('bl','Tạm ngừng tự trả lời ở trang '+tenTr(p)+': '+e.message)}K={ly:'Gửi chưa được: '+e.message}}
       }
       const o=BLS.L.find(y=>y.id===c.id);if(o){if(o.ly!==K.ly){o.ly=K.ly;o.gap=K.gap;doi=1}}else{BLS.L.unshift({id:c.id,fid,pg:p.id,tr:tenTr(p),ten:(c.from||{}).name||'Khách',m:c.message.slice(0,400),t,bai:r.ten?tenBai(r):'trên trang',lk:/^https:\/\//.test(x.permalink_url||'')?x.permalink_url:'https://www.facebook.com/'+E(x.id),tl:soanTL(c.message,r),ly:K.ly,gap:K.gap});doi=1}
@@ -5052,7 +5056,7 @@ function vDoi(){
 }
 function vBL(){
   const L=blCho(),NH=Object.entries(AGS.nha),tl=AGS.tl||{on:AUTO.on||TUDONG},DA=[...AGS.tlN].reverse().slice(0,10);
-  return fold('bl','💬 Bình luận'+(L.length?' <span class="muc">('+L.length+' cần bạn trả lời)</span>':''),`<label style="display:block;margin:10px 0 4px"><input type="checkbox" data-blon="1" ${tl.on?'checked':''}> <b>Tự trả lời sau 5 phút</b></label><p class="muc" style="margin:0 0 8px">Khách bình luận 5 phút mà chưa ai trả lời thì tool trả lời, chỉ tính bình luận mới từ lúc bật. Khách phàn nàn, để lại số, so giá hoặc hỏi câu lạ thì để bạn trả lời bên dưới. Máy đăng bài phải đang mở tool.</p>`+(BLS.quyen?`<div class="note i" style="margin:10px 0">Muốn tool đọc và trả lời bình luận thì mã nối Facebook cần thêm hai quyền <b>pages_read_user_content</b> và <b>pages_manage_engagement</b>. Làm lại các bước lấy token ở cuối tab <a href="#" data-a="tab" data-k="auto">🚀 Tự động</a>, thêm hai quyền này rồi dán lại.</div>`:'')+L.map(c=>`<div class="blt"><b>${esc(c.ten)}</b> <span class="muc">${esc(c.tr)}, ${gioPhut(c.t)} ${dm(isoL(c.t))}, bài ${esc(c.bai)}</span>${c.ly?`<div class="upc" style="font-size:13px">${esc(c.ly)}</div>`:''}<div style="margin-top:4px;overflow-wrap:anywhere">${esc(c.m)}</div><textarea rows="3" data-blt="${esc(c.id)}" aria-label="Câu trả lời">${esc(c.tl)}</textarea><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm" data-ax="blgui" data-id="${esc(c.id)}">Gửi trả lời</button><button class="btn ghost sm" data-ax="blcop" data-id="${esc(c.id)}">📋 Chép</button><a class="btn ghost sm" href="${esc(c.lk)}" target="_blank" rel="noopener noreferrer">Xem bài ↗</a><button class="btn ghost sm" data-ax="blbo" data-id="${esc(c.id)}">Bỏ qua</button>${c.fid?`<button class="btn ghost sm" data-ax="blnha" data-id="${esc(c.id)}">Người nhà</button>`:''}</div></div>`).join('')+(L.some(c=>c.fid)?'<p class="muc" style="margin:10px 0 0">Bấm "Người nhà" thì từ nay bình luận của người đó không tính vào kết quả, không hiện ở đây và tool không tự trả lời.</p>':'')+(DA.length?`<details style="margin-top:12px"><summary><b>Tool đã trả lời</b> <span class="muc">${DA.length} câu gần nhất</span></summary>${DA.map(x=>`<div style="padding:8px 0;border-bottom:1px solid var(--line);font-size:13.5px;overflow-wrap:anywhere"><span class="muc">${gioPhut(x.t)} ${dm(isoL(x.t))}, ${esc(x.tr)}</span>${x.lk?` <a href="${esc(x.lk)}" target="_blank" rel="noopener noreferrer">Xem ↗</a>`:''}<br><b>${esc(x.ten)}:</b> ${esc(x.m)}<br>→ ${esc(x.tl)}</div>`).join('')}</details>`:'')+(NH.length?`<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px"><span class="muc">Người nhà:</span>${NH.map(([i,t])=>`<button class="btn ghost sm" data-ax="blkhach" data-id="${esc(i)}" aria-label="Bỏ ${esc(t)} khỏi người nhà">${esc(t)} ✕</button>`).join('')}</div>`:''));
+  return fold('bl','💬 Bình luận'+(L.length?' <span class="muc">('+L.length+' cần bạn trả lời)</span>':''),`<label style="display:block;margin:10px 0 4px"><input type="checkbox" data-blon="1" ${tl.on?'checked':''}> <b>Tự trả lời sau 5 phút</b></label><p class="muc" style="margin:0 0 8px">Khách bình luận 5 phút mà chưa ai trả lời thì tool trả lời, chỉ tính bình luận mới từ lúc bật. Khách phàn nàn, để lại số, so giá hoặc hỏi câu lạ thì để bạn trả lời bên dưới. Câu đã trả lời thì không hiện nữa. Máy đăng bài phải đang mở tool.</p>`+(L.length>1?`<p style="margin:0 0 8px"><button class="btn ghost sm" data-ax="blbohet">Bỏ qua hết ${L.length} câu</button></p>`:'')+(BLS.quyen?`<div class="note i" style="margin:10px 0">Muốn tool đọc và trả lời bình luận thì mã nối Facebook cần thêm hai quyền <b>pages_read_user_content</b> và <b>pages_manage_engagement</b>. Làm lại các bước lấy token ở cuối tab <a href="#" data-a="tab" data-k="auto">🚀 Tự động</a>, thêm hai quyền này rồi dán lại.</div>`:'')+L.map(c=>`<div class="blt"><b>${esc(c.ten)}</b> <span class="muc">${esc(c.tr)}, ${gioPhut(c.t)} ${dm(isoL(c.t))}, bài ${esc(c.bai)}</span>${c.ly?`<div class="upc" style="font-size:13px">${esc(c.ly)}</div>`:''}<div style="margin-top:4px;overflow-wrap:anywhere">${esc(c.m)}</div><textarea rows="3" data-blt="${esc(c.id)}" aria-label="Câu trả lời">${esc(c.tl)}</textarea><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm" data-ax="blgui" data-id="${esc(c.id)}">Gửi trả lời</button><button class="btn ghost sm" data-ax="blcop" data-id="${esc(c.id)}">📋 Chép</button><a class="btn ghost sm" href="${esc(c.lk)}" target="_blank" rel="noopener noreferrer">Xem bài ↗</a><button class="btn ghost sm" data-ax="blbo" data-id="${esc(c.id)}">Bỏ qua</button>${c.fid?`<button class="btn ghost sm" data-ax="blnha" data-id="${esc(c.id)}">Người nhà</button>`:''}</div></div>`).join('')+(L.some(c=>c.fid)?'<p class="muc" style="margin:10px 0 0">Bấm "Người nhà" thì từ nay bình luận của người đó không tính vào kết quả, không hiện ở đây và tool không tự trả lời.</p>':'')+(DA.length?`<details style="margin-top:12px"><summary><b>Tool đã trả lời</b> <span class="muc">${DA.length} câu gần nhất</span></summary>${DA.map(x=>`<div style="padding:8px 0;border-bottom:1px solid var(--line);font-size:13.5px;overflow-wrap:anywhere"><span class="muc">${gioPhut(x.t)} ${dm(isoL(x.t))}, ${esc(x.tr)}</span>${x.lk?` <a href="${esc(x.lk)}" target="_blank" rel="noopener noreferrer">Xem ↗</a>`:''}<br><b>${esc(x.ten)}:</b> ${esc(x.m)}<br>→ ${esc(x.tl)}</div>`).join('')}</details>`:'')+(NH.length?`<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px"><span class="muc">Người nhà:</span>${NH.map(([i,t])=>`<button class="btn ghost sm" data-ax="blkhach" data-id="${esc(i)}" aria-label="Bỏ ${esc(t)} khỏi người nhà">${esc(t)} ✕</button>`).join('')}</div>`:''));
 }
 document.addEventListener('change',ev=>{const e=ev.target;if(!e.dataset||!e.dataset.blon)return;AGS.tl={on:e.checked,tu:Date.now()};agLuu();DOIC.k='';toast(e.checked?'Từ giờ tool tự trả lời bình luận mới sau 5 phút':'Đã tắt tự trả lời');render(true)});
 document.addEventListener('toggle',ev=>{const k=ev.target.dataset&&ev.target.dataset.dgm;if(k)ev.target.open?S.doiMo.add(k):S.doiMo.delete(k)},true);
@@ -5098,6 +5102,7 @@ document.addEventListener('click',async ev=>{
   if(a==='blcop'){const c=BLS.L.find(x=>x.id===id);if(c)navigator.clipboard.writeText(c.tl).then(()=>toast('Đã chép câu trả lời'),()=>toast('Trình duyệt không cho chép'))}
   if(a==='blnha'){const c=BLS.L.find(x=>x.id===id);if(c&&c.fid){AGS.nha[c.fid]=c.ten;agLuu();BLS.L=BLS.L.filter(x=>x.fid!==c.fid);toast('Đã ghi '+c.ten+' là người nhà');render(true);docBL(true).then(()=>render(true))}}
   if(a==='blkhach'){delete AGS.nha[id];agLuu();render(true);docBL(true).then(()=>render(true))}
+  if(a==='blbohet'){const L=blCho();for(const c of L)AGS.bl[c.id]=Date.now();agLuu();BLS.L=BLS.L.filter(x=>!AGS.bl[x.id]);toast('Đã bỏ qua '+L.length+' bình luận');render(true)}
   if(a==='blbo'){AGS.bl[id]=Date.now();agLuu();BLS.L=BLS.L.filter(x=>x.id!==id);render(true)}
   if(a==='kit'){const x=S.kit.B[+k];if(x){S._wv=null;S._wk='';S._wp=x.P;postDlg(x.P,'',[])}}
 });
