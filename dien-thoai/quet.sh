@@ -47,7 +47,7 @@ main() {
       # Bo lich su qua 60 ngay
       local cu; cu=$(date -d '60 days ago' +%F 2>/dev/null)
       [ -n "$cu" ] && for f in data/hist/20*; do [[ "$(basename "$f")" < "$cu" ]] && git rm -q -f "$f"; done
-      git -c user.name=giaweb-dien-thoai -c user.email=noreply@users.noreply.github.com commit -q -m "Gia web $(date '+%Y-%m-%d %H:%M') (dien thoai)"
+      git -c user.name=giaweb-dien-thoai -c user.email=noreply@users.noreply.github.com commit -q -m "Gia web $(date '+%Y-%m-%d %H:%M') (dien thoai)" 2>> "$log" || { ghi 'LOI: khong ghi duoc ban moi'; exit 1; }
       if git push -q origin HEAD:main 2>> "$log"; then ghi 'Da dua len link'; rm -rf "$tam"; git reflog expire --expire=now --all; git gc -q --prune=now 2>/dev/null; exit 0; fi
     fi
     sleep $((lan * ${CHO:-20}))
