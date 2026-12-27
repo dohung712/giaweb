@@ -5740,7 +5740,7 @@ document.addEventListener('click',ev=>{
    Máy ở siêu thị dựng video bằng Lam-Video\video_gia.py, mỗi video một file .mp4 và một file .json trong 4-Video-gia.
    Trang này đọc thư mục đó để Chủ quản, Quản lý xem, duyệt rồi đăng. Không có video nào tự lên trang.
    Video tính trong 5 bài của trang: trang còn bài chờ hôm nay thì video lấy giờ của bài gần nhất, không thì đăng ngay khi trang chưa đủ bài. */
-S.vd={L:null,at:0,loi:'',ban:'',ten:''};const VDU=new Map(),VDK={'hoi-thoai':'💬 Hội thoại','doan-gia':'🎯 Đoán giá'};
+S.vd={L:null,at:0,loi:'',ban:'',ten:''};const VDU=new Map(),VDK={'hoi-thoai':'💬 Hội thoại','doan-gia':'🎯 Đoán giá','hoat-hinh':'🎭 Hoạt hình'};
 async function vdDir(hoi){const h=await kvGet('dir_vid');if(!h)return null;S.vd.ten=h.name;const o={mode:'readwrite'};if(await h.queryPermission(o)==='granted')return h;return hoi&&await h.requestPermission(o)==='granted'?h:null}
 async function vdTai(hoi){
   const C=S.vd;C.at=Date.now();C.loi='';
@@ -5765,9 +5765,11 @@ function vdSoi(v){
   const n=nghiGia(p);if(n)L.push('Nghi sai giá: '+n);if(!stockOk(p,S.rule.stock))L.push('Đà Nẵng hết hàng');if(cpsCao(p))L.push('CellphoneS đang rẻ hơn');
   return{L,p,T:trangCua(nhomTrang(p))};
 }
+/* v52: địa chỉ theo nhóm hàng và Zalo OA, Hùng chốt 27/12/2026 */
+const vdDC=nt=>ngoai()?dcBai():dcBai().replace(/^[^\n]*/,nt==='dm'?'ĐIỆN MÁY XANH – TOPZONE':'TOPZONE – TGDĐ')+'\n📲 Zalo OA Topzone 351 Nguyễn Hữu Thọ: https://zalo.me/339593261672212957';
 function vdTxt(v,p,pg){
   const g=ghs(p),nt=nhomTrang(p),mo=v.kieu==='doan-gia'?'🎯 '+v.moc+'\nBạn chọn A, B hay C? Bình luận đáp án trước khi coi hết video nha!':'💬 '+v.moc;
-  return`${mo}\n\n✅ ${tenDep(p)}\n     👉 ${bold(fmt(g.sale))}đ (giá niêm yết ${fmt(v.niemyet)}đ)${hsDong(g)}\n\n🔖 Chưa mua liền thì lưu lại, khi nào mua nhắn tin cho page để hỏi giá mới nhất.\n⏳ Giá cập nhật ngày ${dmy(v.ngay)}, có thể thay đổi. Số lượng có hạn.\n\n${dcBai()}\n\n${(pg.nhom==='apple'&&nt==='dd'?'#TopZone #TopZoneDaNang':NTAG[nt]||'#TopZone #TheGioiDiDong #TopZoneDaNang')} #Reels`;
+  return`${mo}\n\n✅ ${tenDep(p)}\n     👉 ${bold(fmt(g.sale))}đ (giá niêm yết ${fmt(v.niemyet)}đ)${hsDong(g)}\n\n🔖 Chưa mua liền thì lưu lại, khi nào mua nhắn tin cho page hoặc Zalo để hỏi giá mới nhất.\n⏳ Giá cập nhật ngày ${dmy(v.ngay)}, có thể thay đổi. Số lượng có hạn.\n\n${vdDC(nt)}\n\n${(pg.nhom==='apple'&&nt==='dd'?'#TopZone #TopZoneDaNang':NTAG[nt]||'#TopZone #TheGioiDiDong #TopZoneDaNang')} #Reels`;
 }
 async function vdGui(pg,f,txt,when){
   const fd=new FormData();fd.append('source',f,'video.mp4');fd.append('description',txt);fd.append('published',when?'false':'true');
