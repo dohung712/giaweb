@@ -16,10 +16,23 @@ git fetch -q --depth 1 origin main && git reset -q --hard origin/main || exit 1
 echo '3/5 Ma GitHub'
 git config credential.helper "store --file $MA"
 export GIT_TERMINAL_PROMPT=0
-until [ -s "$MA" ] && git push -q --dry-run origin HEAD:refs/heads/main; do
-  rm -f "$MA"
-  read -rsp 'Dan ma GitHub (khong hien chu) roi bam Enter: ' m < /dev/tty; echo
-  (umask 077; printf 'https://x-access-token:%s@github.com\n' "$(printf %s "$m" | tr -d '[:space:]')" > "$MA"); unset m
+# Thu quyen ghi vao mot nhanh khong co that (--dry-run nen khong tao gi): kho vua co ban moi cung khong bi hieu nham la ma sai
+thu_ma() { git push -q --dry-run origin HEAD:refs/heads/thu-ma 2>&1; }
+loi=''
+while :; do
+  if [ -s "$MA" ]; then
+    if loi=$(thu_ma); then break; fi
+    case "$loi" in
+      *'Authentication failed'*|*'Invalid username'*) echo '>> GitHub khong nhan ma nay: ma da xoa, het han hoac chep thieu.'; : > "$MA" ;;
+      *403*|*denied*|*'not granted'*|*'not found'*) echo '>> Ma dung nhung CHUA CO QUYEN. Sua ma tren GitHub: Repository access chon giaweb, Contents chon Read and write. Roi dan lai.'; : > "$MA" ;;
+      *) echo '>> Chua noi duoc GitHub, 10 giay nua thu lai. Khong can dan lai ma.'; printf '%s\n' "$loi" | sed 's#//[^@/]*@#//***@#' | tail -n 2; sleep 10; continue ;;
+    esac
+  fi
+  read -rsp 'Dan ma GitHub (khong hien chu) roi bam Enter: ' m < "${TTY_VAO:-/dev/tty}" || { echo; echo 'Khong doc duoc ban phim. Chay lai: bash cai.sh'; exit 1; }; echo
+  # Chi lay dung phan ma: dan du dau cach hay dan hai lan van nhan
+  m=$(printf %s "$m" | grep -oE 'github_pat_[A-Za-z0-9]{22}_[A-Za-z0-9]{59}|ghp_[A-Za-z0-9]{36}' | head -n 1)
+  [ -n "$m" ] || { echo '>> Chua thay ma trong phan vua dan. Ma bat dau bang github_pat_ , bam nut chep canh ma roi dan lai.'; continue; }
+  (umask 077; printf 'https://x-access-token:%s@github.com\n' "$m" > "$MA"); unset m
 done
 echo 'Ma dung.'
 echo '4/5 Dat lich 6h30, 7h15 va 22h...'
