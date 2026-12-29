@@ -35,7 +35,7 @@ jobs:
         run: |
           [ -d gia5nha/ra ] || { echo "Khong co anh moi"; exit 0; }
           N=$(TZ=Asia/Ho_Chi_Minh date +%F); T=soigia-$N
-          gh release view "$T" >/dev/null 2>&1 && gh release delete "$T" --yes --cleanup-tag
+          gh release view "$T" >/dev/null 2>&1 && { gh release delete "$T" --yes; git push -q origin ":refs/tags/$T" || true; }
           gh release create "$T" gia5nha/ra/* gia5nha/du-lieu/soi-gia/$N.json --target main --latest=false --title "SoiGia $N" --notes "Anh gia trong ngay"
           git config user.name giaweb-bot; git config user.email giaweb-bot@users.noreply.github.com
           git add gia5nha/du-lieu/soi-gia; git commit -q -m "SoiGia $N: da lam anh"
