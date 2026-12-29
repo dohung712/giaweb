@@ -307,7 +307,10 @@ function dong(m){
  return `<article class="mon"><div class="hinh" data-a="${m.a||''}">${m.a?'':'chưa có ảnh'}</div><div><div class="ten">${esc(m.n)}</div><button class="sao" data-sao="${m.id}" aria-pressed="${dangTheo(m)}">${dangTheo(m)?'★ Đang theo dõi':'☆ Theo dõi'}</button> ${t.join('')}</div><div class="gia">${NHA.map(n=>o(m,n)).join('')}</div>
  ${chotHTML(m)}</article>`;
 }
-function layAnh(k){return new Promise(r=>{if(!k)return r('');if(KHO[k])return r(KHO[k]);if(CHO[k])return CHO[k].push(r);CHO[k]=[r];const s=document.createElement('script');s.src='du-lieu/anh/'+k+'.js';s.onerror=()=>{(CHO[k]||[]).forEach(f=>f(''));delete CHO[k]};document.head.append(s)})}
+// Bản trên web không kèm ảnh sản phẩm: lấy thẳng từ kho ảnh TGDĐ
+const WEB=location.hostname.endsWith('github.io');let IM;
+async function anhWeb(k){IM=IM||new Map(D.mon.map(m=>[m.a,m.im]));let v='';try{const r=await fetch(IM.get(k),{credentials:'omit',referrerPolicy:'no-referrer'}),b=await r.blob();if(r.ok&&/^image\//.test(b.type))v=await new Promise((o,e)=>{const f=new FileReader;f.onload=()=>o(f.result);f.onerror=e;f.readAsDataURL(b)})}catch(e){}if(v)ANH(k,v);else{(CHO[k]||[]).forEach(f=>f(''));delete CHO[k]}}
+function layAnh(k){return new Promise(r=>{if(!k)return r('');if(KHO[k])return r(KHO[k]);if(CHO[k])return CHO[k].push(r);CHO[k]=[r];if(WEB)return anhWeb(k);const s=document.createElement('script');s.src='du-lieu/anh/'+k+'.js';s.onerror=()=>{(CHO[k]||[]).forEach(f=>f(''));delete CHO[k]};document.head.append(s)})}
 const mat=new IntersectionObserver(E=>E.forEach(async e=>{if(!e.isIntersecting)return;mat.unobserve(e.target);const u=await layAnh(e.target.dataset.a);if(u){const i=new Image;i.alt='';i.src=u;e.target.replaceChildren(i)}else e.target.textContent='chưa có ảnh'}),{rootMargin:'300px'});
 function ghiDay(){const s=soNgay(),v=n=>D.ls0.split('-').reverse().join('/');if(!D.ls0)return 'Chưa có lịch sử giá, quét giá thêm vài ngày.';
  return `Giá web đang ở mức thấp nhất trong ${Math.min(s,S.ng)} ngày qua, giảm nhiều nhất xếp trước. Đồng hồ, phụ kiện chỉ lấy trên 2 triệu.`+(s<S.ng?` CHƯA ĐỦ ${S.ng} NGÀY: mới có giá từ ${v()}, đủ vào ${duNgay(S.ng)}.`:'')}
@@ -357,9 +360,10 @@ function hienTT(t){
 const hoiTT=()=>fetch('/tinh-trang').then(r=>r.json()).then(hienTT).catch(()=>{if(dangQuet){dangQuet=false;$('#quet').disabled=false;$('#quet').textContent='Quét giá';bao('Mất liên lạc với tool. Mở lại bằng "Mo tool.bat".')}});
 // Mỗi ngày mở tool lần đầu thì tự quét, để danh sách top luôn là giá hôm nay
 if(MAY){hoiTT().then(()=>{if(!dangQuet&&NGAY!==homNay())$('#quet').click()});setInterval(hoiTT,5000)}
+if(WEB)$('#quet').style.display=$('#capkm').style.display='none';
 $('#capkm').onclick=()=>{if(!MAY)return $('#quet').onclick();if(NGAY!==homNay())return bao('Giá đang có không phải của hôm nay, bấm Quét giá.');
  $('#capkm').disabled=true;fetch('/km',{method:'POST'}).then(r=>r.json()).then(hienTT).catch(()=>{$('#capkm').disabled=false;bao('Tool đã tắt. Mở lại bằng "Mo tool.bat".')})};
-const baoHet=()=>{if(HETGIO&&!dangQuet)bao(`${HETGIO} giá online đã hết giờ, tool đã trả về giá thường. Bấm Cập nhật Flash sale để lấy khung giờ mới.`)};
+const baoHet=()=>{if(HETGIO&&!dangQuet)bao(`${HETGIO} giá online đã hết giờ, tool đã trả về giá thường.${WEB?'':' Bấm Cập nhật Flash sale để lấy khung giờ mới.'}`)};
 setInterval(()=>{if($('#hop').open||$('#hopap').open)return;const n=hetGio();if(n){HETGIO+=n;D.mon.forEach(tinh);ve();baoHet()}},3e4);
 $('#quet').onclick=()=>{if(!MAY)return bao('Nút này chỉ chạy khi mở tool bằng file "Mo tool.bat" (cùng thư mục). Đóng trang này rồi bấm đúp file đó.');
  $('#quet').disabled=true;fetch('/quet',{method:'POST'}).then(r=>r.json()).then(hienTT).catch(()=>{$('#quet').disabled=false;bao('Tool đã tắt. Mở lại bằng "Mo tool.bat".')})};
