@@ -5300,15 +5300,16 @@ let MES={at:0,d:null,loi:''},MESK='';
 const mesPs=()=>MESTR.map(id=>fbPs().find(p=>p.id===id&&p.token)).filter(Boolean);
 async function mesLay(){if(!ONWEB||!TK||!laQL()||ngoai())return;MES.at=Date.now();try{MES.d=await tkRpc('gia_mes_xem',{});MES.loi=''}catch(e){MES.loi=e.message}}
 /* Bảng giá gửi lên: giá trừ HS-SV như trong bài đăng, kèm ngày của giá để máy chủ không bao giờ báo giá ngày cũ */
-function mesBang(){
-  const d=days().pop();if(!d)return null;const nay=todayISO(),m=[];let n=0,h='';
-  for(const p of noFilter(()=>prods(d,ngList(),true))){if(!(p.sale>0))continue;const g=ghs(p),o=gop(g),s=stkOf(p.code),ng=p.cf||p.date||d;if(ng===nay)n++;m.push([p.code,tenNgan(p),g.sale,g.sale0||0,o?o.tra:0,o?o.thang:0,s?s.here:null,s?s.dn:null,ng,p.ng||'']);h+=p.code+g.sale+ng}
+function mesBang(d){
+  const m=[];let n=0,h='';
+  for(const p of noFilter(()=>prods(d,ngList(),true))){if(!(p.sale>0))continue;const g=ghs(p),o=gop(g),s=stkOf(p.code),ng=p.cf||p.date||d;if(ng===d)n++;m.push([p.code,tenNgan(p),g.sale,g.sale0||0,o?o.tra:0,o?o.thang:0,s?s.here:null,s?s.dn:null,ng,p.ng||'']);h+=p.code+g.sale+ng}
   return{d,k:d+'|'+n+'|'+bamSo(h),n,ton:tonDay()||'',ky:KM.thang,m};
 }
 async function mesGui(){
-  if(!ONWEB||!TK||!laQL()||ngoai()||!fbOk())return;const d=days().pop();if(d!==todayISO())return;
-  const s=S.snaps.map(x=>x.id+x.items.length).join()+tonDay();if(s===MESK)return;const b=mesBang();if(!b||!b.n)return;if(!MES.d)await mesLay();
-  if(!MES.d)return;if(!MES.d.gia||MES.d.gia.k!==b.k)await tkRpc('gia_mes_ghi_gia',{p:b}),await mesLay();MESK=s;
+  if(!ONWEB||!TK||!laQL()||ngoai()||!fbOk())return;const D=days().filter(d=>d>=todayISO()).slice(0,3);if(!D.length)return;
+  const s=S.snaps.map(x=>x.id+x.items.length).join()+tonDay();if(s===MESK)return;if(!MES.d)await mesLay();
+  if(!MES.d)return;let co=0;/* giá in tối nay cho ngày mai cũng gửi sẵn, máy chủ tự dùng khi sang ngày */
+  for(const d of D){const b=mesBang(d);if(b.n&&!(MES.d.co||[]).some(x=>x.d===d&&x.k===b.k)){await tkRpc('gia_mes_ghi_gia',{p:b});co=1}}if(co)await mesLay();MESK=s;
 }
 async function mesNoi(){
   const P=mesPs(),E=encodeURIComponent,ok=[],hong=[];
@@ -5323,7 +5324,7 @@ function vMES(){
   return fold('mes','✉️ Tin nhắn Messenger'+(can.length?' <span class="muc">('+can.length+' cần bạn trả lời)</span>':bat.length?' <span class="muc">(đang tự trả lời)</span>':''),
   `<p class="muc" style="margin:10px 0 8px">Khách hỏi giá thì máy chủ tự trả lời trong khoảng nửa phút, cả khi tắt máy, bằng giá ERP của hôm nay đã trừ HS-SV. Món chưa có giá hôm nay, khách phàn nàn, để lại số hoặc hỏi câu lạ thì báo qua Telegram. Có người của shop đang nói chuyện thì tool không chen vào.</p>`
   +(MES.loi?`<div class="note i">${esc(MES.loi)}</div>`:'')+((MES.hong||[]).length?`<div class="note i" style="margin:0 0 10px">Mã nối chưa có quyền <b>pages_messaging</b> ở trang: ${esc(MES.hong.join(', '))}.</div>`:'')
-  +(bat.length?`<div class="note ${moi?'':'i'}" style="margin:0 0 10px">${moi?'Giá hôm nay đã gửi lên: '+fmt(g.n)+' món.':'Hôm nay chưa có giá ERP trên máy chủ. Khách hỏi giá lúc này sẽ được báo qua Telegram để bạn trả lời.'}</div>`:'')
+  +(bat.length?`<div class="note ${moi?'':'i'}" style="margin:0 0 10px">${moi?'Giá hôm nay đã gửi lên: '+fmt(g.n)+' món.':'Hôm nay chưa có giá ERP trên máy chủ. Khách hỏi giá lúc này sẽ được báo qua Telegram để bạn trả lời.'}${(D.co||[]).filter(x=>x.d>todayISO()).map(x=>` Giá ngày ${dm(x.d)} đã gửi sẵn ${fmt(x.n)} món, tự dùng khi sang ngày đó.`).join('')}</div>`:'')
   +T.map(x=>`<label style="display:block;margin:4px 0"><input type="checkbox" data-meson="${esc(x.id)}" ${x.bat?'checked':''}> <b>${esc(tr(x.id))}</b> <span class="muc">${x.loi?'':x.bat?x.doc?'đọc tin lúc '+gioPhut(Date.parse(x.doc)):'đang chờ lần đọc đầu':'đang tắt'}</span>${x.loi?`<span class="upc"> ${esc(x.loi)}</span>`:''}</label>`).join('')
   +(laChu()?P.length?`<p style="margin:10px 0"><button class="btn ${T.length?'ghost ':''}sm" data-ax="mesnoi">${T.length?'Gửi lại mã nối Facebook':'Bật trả lời Messenger cho '+P.map(tenTr).join(', ')}</button> <span class="muc">Mã được cất trong két của máy chủ, không xem lại được.</span></p><p class="muc" style="margin:0 0 8px">Cần quyền <b>pages_messaging</b> trong mã nối. Chưa có thì làm lại các bước lấy token ở tab <a href="#" data-a="tab" data-k="auto">🚀 Tự động</a>, dán mã mới rồi bấm nút này.</p>`:`<p class="muc">Bật ở máy đăng bài, nơi đã nối Facebook.</p>`:'')
   +can.map(x=>`<div class="blt"><b>${esc(x.khach||'Khách')}</b> <span class="muc">${esc(tr(x.pg))}, ${luc(x)}</span><div class="upc" style="font-size:13px">${esc(x.ly)}</div><div style="margin:4px 0;overflow-wrap:anywhere">${esc(x.hoi)}</div><div class="row" style="gap:8px;flex-wrap:wrap">${lk(x)}<button class="btn ghost sm" data-ax="mesxong" data-id="${esc(x.mid)}">✓ Đã xử lý</button></div></div>`).join('')
