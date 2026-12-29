@@ -15,6 +15,5 @@ jobs:
     timeout-minutes: 5
     steps:
       - run: |
-          which google-chrome chromium; google-chrome --version; python3 --version
-          fc-list | grep -i "noto sans\|open sans" | head -3
-          for u in "https://cdn.tgdd.vn/Products/Images/7077/361192/Slider/vi-vn-samsung-galaxy-watch8.jpg" "https://cdn.tgdd.vn/" "https://cdnv2.tgdd.vn/"; do curl -s -m 20 -o /dev/null -w "%{http_code} %{time_total} $u\n" "$u" || true; done
+          echo "::notice::$(google-chrome --version) | $(python3 --version)"
+          for u in "https://cdn.tgdd.vn/" "https://cdn.tgdd.vn/mwgcart/mwg-site/ContentMwg/images/logo-tgdd.png" "https://cdnv2.tgdd.vn/" "https://www.thegioididong.com/" "https://cellphones.com.vn/" "https://fptshop.com.vn/"; do echo "::notice::$(curl -s -m 15 -o /dev/null -w "%{http_code} %{time_total}" "$u" || true) $u"; done
