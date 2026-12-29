@@ -1,4 +1,6 @@
 name: Gia 5 nha lam anh
+# Dien thoai o Viet Nam quet gia xong thi doi gia5nha/yeu-cau.json; may GitHub lam 20 anh, de o ban phat hanh soigia-<ngay>.
+# Chi co gia web cong khai. Khong dung khoa bi mat nao.
 on:
   push:
     branches: [main]
@@ -10,10 +12,34 @@ concurrency:
   group: gia5nha
   cancel-in-progress: false
 jobs:
-  thu:
+  lam-anh:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 25
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PYTHONIOENCODING: utf-8
     steps:
-      - run: |
-          echo "::notice::$(google-chrome --version) | $(python3 --version)"
-          for u in "https://cdn.tgdd.vn/" "https://cdn.tgdd.vn/mwgcart/mwg-site/ContentMwg/images/logo-tgdd.png" "https://cdnv2.tgdd.vn/" "https://www.thegioididong.com/" "https://cellphones.com.vn/" "https://fptshop.com.vn/"; do echo "::notice::$(curl -s -m 15 -o /dev/null -w "%{http_code} %{time_total}" "$u" || true) $u"; done
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: gia5nha
+      - name: Tai phong chu
+        run: |
+          mkdir -p gia5nha/phong; cd gia5nha/phong
+          G=https://raw.githubusercontent.com/google/fonts/main/ofl/notosans
+          curl -fsSL --retry 4 -o noto.ttf "$G/NotoSans%5Bwdth,wght%5D.ttf"
+          curl -fsSL --retry 4 -o noto-nghieng.ttf "$G/NotoSans-Italic%5Bwdth,wght%5D.ttf"
+      - name: Lam anh
+        run: python3 -u gia5nha/soi-gia.py --may-chu $(grep -q '"lam_lai"' gia5nha/yeu-cau.json && echo --lam-lai)
+      - name: Dua anh len va ghi nho
+        run: |
+          [ -d gia5nha/ra ] || { echo "Khong co anh moi"; exit 0; }
+          N=$(TZ=Asia/Ho_Chi_Minh date +%F); T=soigia-$N
+          gh release view "$T" >/dev/null 2>&1 && gh release delete "$T" --yes --cleanup-tag
+          gh release create "$T" gia5nha/ra/* gia5nha/du-lieu/soi-gia/$N.json --target main --latest=false --title "SoiGia $N" --notes "Anh gia trong ngay"
+          git config user.name giaweb-bot; git config user.email giaweb-bot@users.noreply.github.com
+          git add gia5nha/du-lieu/soi-gia; git commit -q -m "SoiGia $N: da lam anh"
+          for i in 1 2 3 4 5; do git pull -q --rebase && git push -q && break; sleep $((i*5)); [ $i = 5 ] && exit 1; done
+          # chi giu anh 14 ngay gan nhat
+          C=soigia-$(TZ=Asia/Ho_Chi_Minh date -d '14 days ago' +%F)
+          gh release list --limit 60 --json tagName -q '.[].tagName' | grep '^soigia-20' | while read -r t; do [[ "$t" < "$C" ]] && gh release delete "$t" --yes --cleanup-tag; done; true

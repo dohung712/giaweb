@@ -1,0 +1,7 @@
+du-lieu/anh/
+du-lieu/*.gz
+du-lieu/*.txt
+du-lieu/*.tam
+ra/
+phong/
+__pycache__/
