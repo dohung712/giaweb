@@ -1360,7 +1360,7 @@ function postPlan(date){
 }
 /* Danh sách tự hẹn giờ mà chưa món nào có ảnh đúng thì không thành bài: nói rõ để người dùng thêm ảnh */
 const dsThieuAnh=()=>{const D=Object.entries(WL.my).filter(([,L])=>L.time);if(!D.length)return[];const M=new Map(monKH(giaKH()).map(p=>[p.code,p]));return D.filter(([,L])=>{const co=L.codes.map(c=>M.get(c)).filter(p=>p&&p.sale>0&&stockOk(p,1));return co.length>0&&!co.some(hinhBai)}).map(([n,L])=>[L.time,n])};
-const dcBai=lh=>ngoai()?`📍 ${TK.sieuthi}${lh?`\n☎️ ${lh.ten}: ${bold(lh.dt)}`:''}`:`TOPZONE – THẾ GIỚI DI ĐỘNG\n📍 ${bold(351)} Nguyễn Hữu Thọ, P. Hòa Cường, Đà Nẵng (ngã tư Phan Đăng Lưu)\n${lh?`☎️ ${lh.ten}: ${bold(lh.dt)}`:`☎️ Hùng: ${bold('0935 55 77 38')}\n☎️ Dinh: ${bold('0909 936 989')}`}\n⏰ ${bold('8h00 – 22h00')} mỗi ngày`;
+const dcBai=lh=>ngoai()?`📍 ${TK.sieuthi}${lh?`\n☎️ ${lh.ten}: ${bold(lh.dt)}`:''}`:`TOPZONE – THẾ GIỚI DI ĐỘNG\n📍 ${bold(351)} Nguyễn Hữu Thọ, P. Hòa Cường, Đà Nẵng (ngã tư Phan Đăng Lưu)\n${lh?`☎️ ${lh.ten}: ${bold(lh.dt)}`:`☎️ Hùng: ${bold('0935 55 77 38')}\n☎️ Dinh: ${bold('0909 936 989')}`}\n⏰ ${bold('7h30 – 22h00')} hàng ngày`;
 /* Dịp trong năm: màu ảnh (k), tiêu đề (t), câu mở đầu (mo), thẻ (tag). Tết tính theo mùng 1 âm lịch */
 const MUNG1={2027:'2027-02-06',2028:'2028-01-26',2029:'2029-02-13',2030:'2030-02-02'};
 const DIP={
@@ -1608,7 +1608,7 @@ function chanTrang(g,x,y,w,h,K,o){
 }
 /* o: {items:[{ten,cu,gia,pt,tk,im,loai,y}],kieu,td,phu,ngay,foot} */
 function anhTT(W,H,o){
-  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d'),K=KIEU[o.kieu]||KIEU.vang,L=o.items,n=L.length,land=W>H*1.2,lh=o.lh,c1=o.foot||(lh?'☎ '+lh.ten+': '+lh.dt:DC.day),c2=lh?(o.foot?'☎ '+lh.ten+': '+lh.dt:ngoai()?TK.sieuthi:'351 Nguyễn Hữu Thọ, Đà Nẵng  ·  8h00 - 22h00'):'☎ '+DC.dt+'  ·  8h00 - 22h00 mỗi ngày',ft={ngay:o.ngay,c1,c2};
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d'),K=KIEU[o.kieu]||KIEU.vang,L=o.items,n=L.length,land=W>H*1.2,lh=o.lh,c1=o.foot||(lh?'☎ '+lh.ten+': '+lh.dt:DC.day),c2=lh?(o.foot?'☎ '+lh.ten+': '+lh.dt:ngoai()?TK.sieuthi:'351 Nguyễn Hữu Thọ, Đà Nẵng  ·  7h30 - 22h00'):'☎ '+DC.dt+'  ·  7h30 - 22h00 hàng ngày',ft={ngay:o.ngay,c1,c2};
   g.textBaseline='alphabetic';let X,Y,CW,CH;
   if(land){const lw=W*.36;nen(g,W,H,K,lw*.5,H*.34);dauTrang(g,lw*.5+14,0,lw*.86,K,27);tieuDe(g,lw*.5+14,H*.19,lw*.98,H*.4,o.td,K);daiPhu(g,lw*.5+14,H*.6,lw*.94,70,o.phu,K);
     chanTrang(g,26,H-262,lw-30,104,K,{ngay:o.ngay,c1:lh?'Tư vấn: '+lh.ten:'351 Nguyễn Hữu Thọ',c2:'☎ '+(lh?lh.dt:DC.dt)});g.fillStyle=K.ch2C;X=lw+24;Y=34;CW=W-lw-54;CH=H-68;
@@ -4207,7 +4207,7 @@ function anhKM(x){
   V.forEach((v,i)=>{const x0=P+i*(sw+20),r=62,cx=x0+(V.length>1?26:220)+r,cy=yS+84,im=NVI.get(v.id),tx=cx+r+22,mw=x0+sw-20-tx;the(x0,yS,sw,168);g.save();g.beginPath();g.arc(cx,cy,r,0,7);g.closePath();
     if(im){g.clip();const c=Math.min(im.width,im.height);g.imageSmoothingQuality='high';g.drawImage(im,(im.width-c)/2,(im.height-c)*.2,c,c,cx-r,cy-r,r*2,r*2);g.restore()}else{g.fillStyle=K.nhan;g.fill();g.restore();chu((v.ten.trim().split(/\s+/).pop()||'?')[0].toUpperCase(),cx,cy+20,'900',56,'#FFFFFF','center')}
     chu('Tư vấn',tx,yS+48,'600',22,Mo);chu(v.ten,tx,yS+85,'800',32,C,'left',mw);chu(v.dt,tx,yS+129,'900',38,K.nhan,'left',mw)});
-  chu(co?`Tiền góp tạm tính theo giá ngày ${ngay}, chưa gồm phí nếu có, tuỳ hồ sơ được duyệt`:'Giá có thể thay đổi, số lượng có hạn.'+(ngoai()?'':' Mở cửa 8h00 - 22h00 mỗi ngày'),W/2,yN,'600',23,K.mo,'center',lw);
+  chu(co?`Tiền góp tạm tính theo giá ngày ${ngay}, chưa gồm phí nếu có, tuỳ hồ sơ được duyệt`:'Giá có thể thay đổi, số lượng có hạn.'+(ngoai()?'':' Mở cửa 7h30 - 22h00 hàng ngày'),W/2,yN,'600',23,K.mo,'center',lw);
   return cv;
 }
 function kmSrc(x){const k=JSON.stringify([x.lh||0,x.items.map(p=>[p.code,p.sale,p.list,p.promo]),x.date,x.time,x.nt,x.day,KM,NV.map(v=>[v.id,v.ten,v.dt,(v.anh||'').length]),NVI.size,AFOK,LOGO?LOGO.src.length:0,ngoai()?TK.sieuthi:0]);let u=KMC.get(k);if(!u){if(KMC.size>40)KMC.clear();u=anhKM(x).toDataURL('image/png');KMC.set(k,u)}return u}
@@ -5125,7 +5125,7 @@ function soanTL(m,r){
   if(co(/tra gop|\bgop\b|tra cham|tra truoc/)){const g=x&&gop(x.p);T.push(g?`${x.ten} trả góp 0%: trả trước ${fmt(g.tra)}đ, góp ${KM.thang} tháng, mỗi tháng ${fmt(g.thang)}đ.`:'Shop có hỗ trợ trả góp, bạn nhắn tin cho shop để được tính số tiền theo món bạn chọn nhé.')}
   if(co(/con hang|con khong|con ko|\bcon k\b|san hang|het chua|co san/)){const s=x&&stkOf(x.p.code);T.push(s&&s.here>0?x.ten+' siêu thị đang có sẵn.':s&&s.dn>0?x.ten+' đang còn ở Đà Nẵng, shop giữ hàng giúp bạn được.':'Shop kiểm tra hàng rồi báo bạn ngay.')}
   if(co(/\bgia\b|bao nhieu|nhieu tien|\bbn\b|\bbnh\b|\bib\b|inbox|\brep\b/)||!T.length&&x)T.push(x?`${x.ten} hôm nay ${fmt(x.p.sale)}đ${ghs(x.p).sale0?', giá áp dụng HS-SV '+fmt(ghs(x.p).sale)+'đ':''}.`:I.length?'Giá hôm nay: '+I.slice(0,3).map(y=>y.ten+' '+fmt(y.p.sale)+'đ'+(ghs(y.p).sale0?' (HS-SV '+fmt(ghs(y.p).sale)+'đ)':'')).join(', ')+'.':'Bạn cho shop biết tên món để shop báo giá nhé.');
-  if(co(/dia chi|o dau|cho nao|duong nao|shop dau|may gio|mo cua/))T.push('Shop ở 351 Nguyễn Hữu Thọ, Đà Nẵng, mở cửa 8h00 đến 22h00 mỗi ngày.');
+  if(co(/dia chi|o dau|cho nao|duong nao|shop dau|may gio|mo cua/))T.push('Shop ở 351 Nguyễn Hữu Thọ, Đà Nẵng, mở cửa 7h30 đến 22h00 hàng ngày.');
   if(/màu/i.test(m.normalize('NFC')))T.push('Bạn thích màu nào nhắn shop, shop xem màu đó còn không.');
   return'Dạ chào bạn. '+(T.length?T.join(' '):'Cảm ơn bạn đã quan tâm, bạn cần tư vấn món nào thì nhắn shop nhé.')+' Cần gấp bạn gọi Hùng 0935 55 77 38 hoặc Dinh 0909 936 989 ạ.';
 }
