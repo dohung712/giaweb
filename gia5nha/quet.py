@@ -14,7 +14,7 @@ VN = datetime.timezone(datetime.timedelta(hours=7))
 UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36'
 TINH = {'mwg': 1020, 'cps': 15, 'fpt': '48'}  # Da Nang theo ma cua tung web
 NHA = ['tz', 'tgdd', 'cps', 'fpt', 'vt']
-WEB = {'tz': 'https://www.topzone.vn/', 'tgdd': 'https://www.thegioididong.com/', 'cps': 'https://cellphones.com.vn/', 'fpt': 'https://fptshop.com.vn/', 'vt': 'https://viettelstore.vn/'}
+WEB = {'tz': 'https://www.topzone.vn/', 'tgdd': 'https://www.thegioididong.com/', 'cps': 'https://cellphones.com.vn/', 'fpt': 'https://fptshop.com.vn/', 'vt': 'https://viettelstore.vn/', 'dmx': 'https://www.dienmayxanh.com/'}
 API = {'tgdd': 'https://api.thegioididong.com/gw/bus-tgdd-tmdt/api', 'tz': 'https://api.topzone.vn/gw/bus-topzone-tmdt/api'}
 GIA_MIN = 100000
 CAM = {}  # nha -> ly do bi tu choi: gap 401/403/429 thi dung hoi web do, khong co thu tiep
@@ -205,10 +205,12 @@ def ma_giam(h):
 
 def muc_giam(ma):
     """So tien nam sau dau cham cuoi: KILBURN.400 = 400.000d, CAMC220.100K = 100.000d, PKCN.5 = 5%. Khong ro thi (0, 0)."""
-    k = re.search(r'\.(\d{1,4})(K?)$', ma)
+    k = re.search(r'\.(\d{1,4})(K|TR|TRIEU)?$', ma)
     if not k:
         return 0, 0
     n = int(k[1])
+    if k[2] in ('TR', 'TRIEU'):
+        return n * 1000000, 0
     return (n * 1000, 0) if k[2] or n >= 50 else (0, n) if n <= 30 else (0, 0)
 
 
@@ -227,6 +229,97 @@ def gom_ma(mon):
             for x in g['mon']:
                 x[2] = 1
     return sorted(M.values(), key=lambda g: g['ma'])
+
+
+DMGIA = 'https://dohung712.github.io/giaweb/data/'  # danh muc TGDD, Dien May Xanh do giaweb quet moi ngay
+MA_DONG = {'Đồng hồ thời trang', 'Ốp lưng đ.thoại', 'Miếng dán'}  # nhom rat nhieu mon: moi hang chi xem mot mon
+
+
+def ma_web(cu, giay=300):
+    """Ma dan vao gio hang tren ca TGDD va Dien May Xanh, gom hang khong co trong tool (Hung yeu cau 30/12/2026). Moi luot co gioi han thoi gian:
+    mon da biet co ma -> moi nhom, moi hang mot mon -> ca hang vua thay ma -> phan con lai xoay vong theo ngay. Tra ve {luc, trang, ma: [...]}."""
+    t0, nay, khoa = time.time(), datetime.datetime.now(VN), threading.Lock()
+    M, dem = {}, collections.Counter()
+
+    def ghi(ma, anh, dong):
+        g = M.setdefault(ma, {'ma': ma, 'anh': anh, 'mon': {}})
+        g['anh'] = anh or g['anh']
+        g['mon'][dong[3]] = dong
+
+    def nha_nay(nha):
+        P = {}
+        for x in json.loads(http(nha, DMGIA + nha + '.json', timeout=60))['items']:
+            if x.get('ok') and x.get('p') and (x['u'] not in P or x.get('sd', 0) > P[x['u']].get('sd', 0)):
+                P[x['u']] = x
+        L = sorted(P.values(), key=lambda x: -x.get('sd', 0))
+        cuL = collections.defaultdict(list)  # trang mon -> cac ma da thay lan truoc
+        for g in (cu or {}).get('ma', []):
+            for d in g['mon']:
+                if d[1] == nha:
+                    cuL[d[3][len(WEB[nha]):]].append((g['ma'], g['anh'], d))
+        nhom, da = collections.defaultdict(list), set()
+        for x in L:
+            nhom[x.get('g'), x.get('b')].append(x)
+
+        def xem(x):
+            if nha in CAM or time.time() - t0 > giay or x['u'] in da:
+                return
+            da.add(x['u'])
+            try:
+                h = http(nha, WEB[nha] + x['u'], tries=2, timeout=20).replace('\\', '')
+            except Exception:  # noqa  khong mo duoc trang: giu ket qua lan truoc
+                dem['lỗi'] += 1
+                da.discard(x['u'])
+                return
+            with khoa:
+                dem['trang'] += 1
+                for ma, anh, hang in ma_giam(h):
+                    # web khong ghi ma hang (danh sach rong) thi ap dung theo nhom hang, dieu kien nam tren hinh
+                    ghi(ma, anh, [x['n'], nha, x['p'], WEB[nha] + x['u'], int(x['c'] in hang), x.get('g') or ''])
+                    co.add((x.get('g'), x.get('b')))
+        co = set()
+        biet = [P[u] for u in cuL if u in P]
+        dau = [v[0] for v in nhom.values()]
+        con = [x for k, v in nhom.items() if k[0] not in MA_DONG for x in v[1:] if x['p'] >= 400000 and x.get('st', 1)]
+        lech = nay.toordinal() % 6 * len(con) // 6
+        with cf.ThreadPoolExecutor(5) as ex:
+            list(ex.map(xem, biet))
+            list(ex.map(xem, dau))
+            list(ex.map(xem, [x for k in list(co) for x in nhom[k] if k[0] not in MA_DONG]))
+            list(ex.map(xem, con[lech:] + con[:lech]))
+        for u, Y in cuL.items():  # chua kip mo lai trang thi giu ma cu, con ban moi giu
+            if u in P and u not in da:
+                for ma, anh, d in Y:
+                    ghi(ma, anh, d)
+
+    def chay(nha):
+        try:
+            nha_nay(nha)
+        except Exception as e:  # noqa  mot web loi thi giu nguyen ma cu cua web do
+            print(f'[mã giảm {nha}] lỗi: {str(e)[:120]}')
+            for g in (cu or {}).get('ma', []):
+                for d in g['mon']:
+                    if d[1] == nha:
+                        with khoa:
+                            ghi(g['ma'], g['anh'], d)
+    with cf.ThreadPoolExecutor(2) as ex:
+        list(ex.map(chay, ('tgdd', 'dmx')))
+    return gon_ma(M.values(), nay, dem, cu or {})
+
+
+def gon_ma(L, nay, dem, cu):
+    """tu = ngay dau tien thay ma, het = ma vua mat khoi web trong 7 ngay [ma, ngay mat]."""
+    ngay, ra = nay.date().isoformat(), []
+    tu = {g['ma']: g.get('tu') or ngay for g in cu.get('ma', [])}
+    for g in L:
+        a, b = muc_giam(g['ma'])
+        mon = sorted(g['mon'].values(), key=lambda d: (-d[4], d[0]))
+        ra.append({'ma': g['ma'], 'anh': g['anh'], 'g': a, 'pt': b, 'tu': tu.get(g['ma'], ngay), 'n': len(mon), 'mon': mon[:120]})
+    co = {g['ma'] for g in ra}
+    mat = {m: d for m, d in cu.get('het', []) if d > (nay - datetime.timedelta(7)).date().isoformat()}
+    mat.update({m: ngay for m in tu if m not in co})
+    print(f"[mã giảm TGDĐ, ĐMX] {len(ra)} mã, {dict(dem)}")
+    return {'luc': nay.isoformat(timespec='seconds'), 'trang': dem['trang'], 'ma': sorted(ra, key=lambda g: g['ma']), 'het': [[m, d] for m, d in sorted(mat.items()) if m not in co]}
 
 
 def lay_hssv(N):
@@ -1485,9 +1578,19 @@ def main():
     # HS-SV hoi web minh, doi thu hoi web khac: chay cung luc
     hs = threading.Thread(target=lay_hssv, args=(N,))
     hs.start()
+    mng = {}
+    try:
+        mng = doc_du_lieu(f).get('mng') or {}
+    except Exception:  # noqa  chua co du lieu cu
+        pass
+    mw = threading.Thread(target=lambda: mng.update(ma_web(dict(mng))))
+    if not a.loai:
+        mw.start()
     with cf.ThreadPoolExecutor(5) as ex:
         list(ex.map(doi_thu, N))
     hs.join()
+    if not a.loai:
+        mw.join()
     print(f'[tồn đối thủ] {time.time() - t:.0f} giây')
     for n in ('tz', 'tgdd', 'cps', 'fpt'):
         c = {k: dem[n, k] for k in ('còn', 'hết', 'lỗi')}
@@ -1532,6 +1635,8 @@ def main():
         cu['bao'].update(bao)
     doc = cu or {'ls0': ls0, 'luc': datetime.datetime.now(VN).isoformat(timespec='seconds'), 'so': {n: len(dm[n]) for n in NHA}, 'bao': bao, 'mon': ra}
     doc['pmh'] = gom_ma(doc['mon'])
+    if mng:
+        doc['mng'] = mng
     if not a.loai:
         doc['hsNgay'] = doc['luc'][:10]
     ghi_doc(os.path.join(DATA, 'du-lieu.js'), doc)
