@@ -1336,6 +1336,15 @@ def lich_su(N, nay):
     return (co[0] if co else nay), ra
 
 
+def noi_ma(mon, N):
+    """x['me'] = ma hang moi mau cua mon tren TGDD, TopZone, trung ma ERP nen trang noi duoc gia ERP (Hung yeu cau 30/12/2026)."""
+    theo = {ma_nhom(g): g for g in N}
+    for x in mon:
+        g = theo.get(x['id'])
+        if g:
+            x['me'] = sorted({str(c) for n in ('tz', 'tgdd') if n in g['of'] for y in [g['of'][n]] + g['of'][n].get('phu', []) for c in y['ma']})
+
+
 def gia_ngay(mon, N, nay):
     """Gan x['g'] = {nha: [[tu ngay, den ngay, gia, so ngay co gia], ...]} 31 ngay gan nhat cho tab Gia thay doi.
     Theo dung mau dang ban; ngay thieu mau do thi muon gia mau khac, chi khi hai mau luon bang gia nhau (tron mau khac gia se bao giam nham)."""
@@ -1763,6 +1772,7 @@ def main():
         gia_ngay(ra, N, datetime.datetime.now(VN).date().isoformat())
     except Exception as e:  # noqa
         print('Lịch sử giá theo ngày lỗi:', e)
+    noi_ma(ra, N)
     if cu:
         cu['mon'], cu['so'] = giu + ra, {n: len(dm[n]) for n in NHA}
         cu['bao'].update(bao)
