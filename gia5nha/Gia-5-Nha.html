@@ -1035,7 +1035,7 @@ veChon();
 /* ---- báo tình trạng dữ liệu ---- */
 (()=>{const B=[];if(!D.luc)B.push(['','Chưa có dữ liệu. Bấm Quét giá để lấy giá.']);
  else{$('#luc').textContent='Quét lúc '+D.luc.slice(11,16)+' ngày '+NGAY.split('-').reverse().join('/')+'. '+NHA.map(n=>TEN[n]+' '+(D.so[n]||0)).join(', ')+' món'+(D.lucKm?'. Flash sale cập nhật '+D.lucKm.slice(11,16):'');
- if(NGAY!==homNay())B.push(['','Dữ liệu không phải của hôm nay. Quét lại trước khi đăng bài.']);
+ if(NGAY!==homNay())B.push(['',WEB?'Đây là giá của ngày '+ngayVN()+', chưa phải giá hôm nay. Giá mới tự lên đây sau lượt quét buổi sáng, khoảng 8h. Tải lại trang rồi hãy đăng bài.':'Dữ liệu không phải của hôm nay. Bấm Quét giá trước khi đăng bài.']);
  for(const n in D.bao)B.push(['',`${TEN[n]}: ${D.bao[n]}. Giá tốt nhất có thể thiếu nhà này.`])}
  baoHet();
  $('#bao').innerHTML=B.map(([c,t])=>`<div class="bao ${c}">${esc(t)}</div>`).join('')})();
