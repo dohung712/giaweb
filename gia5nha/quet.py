@@ -155,7 +155,7 @@ def mot_phieu(l):
         return None
     dk = [x.strip() for x in re.findall(r'\(([^)]*)\)', day)]
     t = re.sub(r'\s*\([^)]*\)', '', day)
-    k = re.search(r'(áp dụng\s*)?(cho\s*)?(đơn hàng|hóa đơn)\s*từ\s*\d[\d.,]*\s*(triệu|tr|đ|₫|k)(\s*trở lên)?', t, re.I)
+    k = re.search(r'((áp dụng\s*)?(cho\s*)?(đơn hàng|hóa đơn)\s*)?từ\s*\d[\d.,]*\s*(triệu|tr|đ|₫|k)(\s*trở lên)?', t, re.I)
     if k:
         dk.append(k[0].strip())
         t = t.replace(k[0], '')
@@ -171,16 +171,138 @@ def mot_phieu(l):
 
 
 def phieu_tat(x):
-    """Tat ca phieu cua muc gia x: [so tien, %, mua gi, dieu kien, tien giam phai bo neu chon phieu (0 = tang them)]."""
+    """Tat ca phieu cua muc gia x: [so tien, %, mua gi, dieu kien, tien giam phai bo neu chon phieu (0 = tang them), ngay cuoi cua khuyen mai]."""
     ra = []
     for g in (x.get('promotions') or {}).get('giftPromotions') or []:
         L = g.get('lstGift') or []
-        chon = g.get('type') == 4 and len(L) > 1
+        chon, h = g.get('type') == 4 and len(L) > 1, g.get('promotionEndDate')
+        han = datetime.datetime.fromtimestamp(h / 1000, VN).date().isoformat() if isinstance(h, (int, float)) and h > 0 else ''
         giam = max([int(l.get('discountValue') or 0) or max(_tien(re.sub(r'<[^>]*>', ' ', l.get('displayName') or '')) or [0]) for l in L if l.get('giftType') == 1] or [0]) if chon else 0
         for q in map(mot_phieu, L):
-            if q and (not chon or giam) and q + [giam] not in ra:
-                ra.append(q + [giam])
+            if q and (not chon or giam) and q + [giam, han] not in ra:
+                ra.append(q + [giam, han])
     return sorted(ra, key=lambda q: -q[0])
+
+
+# Phieu dung mua duoc mon nao (Hung yeu cau 30/12/2026). Web chi ghi mot cau mo ta, khong co danh sach, nen noi theo ten mon.
+# (mau chu trong phan "mua gi", loai hang, ten phai co, ten khong duoc co, ghi chu)
+PH_MON = [
+    (r'^ipad$', 'TB', r'^ipad', '', ''),
+    (r'^apple watch se', 'DH', r'apple watch se\b', '', ''),
+    (r'^apple watch', 'DH', r'apple watch.*(series 1[01]\b|\bs1[01]\b|ultra 3)', '', ''),
+    (r'^macbook neo', 'MB', r'macbook neo', '', ''),
+    (r'^macbook air', 'MB', r'macbook (air|pro)', '', 'Tool không theo dõi giá iMac'),
+    (r'^airpods', 'PK', r'^(tai nghe )?(bluetooth )?airpods', '', ''),
+    (r'^iphone duo', 'DT', r'^iphone (duo|18|17)\b', '', 'iPhone 17e chưa rõ có thuộc 17 series không, hỏi lại trước khi báo khách'),
+    (r'^ban phim ipad', 'PK', r'(ban phim|keyboard|folio).*ipad', '', ''),
+    (r'^chuot, ban phim apple', 'PK', r'(chuot|ban phim|magic mouse|magic keyboard).*', r'ipad', ''),
+    (r'^apple pencil', 'PK', r'apple pencil', '', ''),
+    (r'^oppo watch 5', 'DH', r'oppo watch 5\b', '', ''),
+    (r'^tai nghe oppo enco clip', 'PK', r'oppo enco clip ?2', '', ''),
+    (r'^tai nghe oppo', 'PK', r'tai nghe.*oppo', r'clip ?2', ''),
+    (r'bubble oppo', 'PK', r'bubble oppo', '', ''),
+    (r'^xiaomi watch s5', 'DH', r'xiaomi watch s5\b', '', ''),
+    (r'redmi watch 6', 'DH', r'redmi watch 6\b', r'lite|active', 'Bản Lite, Active chưa rõ có áp dụng không'),
+    (r'redmi buds 8', 'PK', r'redmi buds 8\b', '', ''),
+    (r'loa bluetooth xiaomi', 'PK', r'loa bluetooth.*xiaomi', r'pocket|essential', ''),
+    (r'realme buds t200', 'PK', r'realme buds t200\b|techlife buds', r't200 (lite|x)', ''),
+    (r'^realme watch 5', 'DH', r'realme watch 5\b', '', ''),
+    (r'the nho sandisk', 'PK', r'^the nho.*sandisk', '', ''),
+    (r'the nho kioxia', 'PK', r'^the nho.*kioxia.*64 ?gb.*u1\b', '', ''),
+    (r'the nho hiksemi', 'PK', r'^the nho.*hiksemi.*64 ?gb', '', ''),
+    (r'^the nho', 'PK', r'^the nho', '', ''),
+    (r'camera trong nha ezviz', 'PK', r'camera.*ezviz', r'ngoai troi', ''),
+    (r'tiandy tc-c32qn', 'PK', r'tiandy.*c3[24]qn', '', ''),
+    (r'bang ve kidcare', 'PK', r'bang ve.*kidcare|kidcare.*bang ve', '', ''),
+]
+# khong co trong danh muc cua tool: chi dan toi trang web
+PH_WEB = [(r'\bsim\b', 'sim-so-dep'), (r'may in', 'may-in'), (r'op lung|mieng dan', 'phu-kien'), (r'balo|tui chong', 'tui-chong-soc'), (r'^tablet', 'may-tinh-bang')]
+
+
+def tablet_khac():
+    """May tinh bang khong phai Apple (danh muc chinh chi giu iPad), cho phieu "Tablet, May doc sach"."""
+    ra = {}
+    for page in range(6):
+        j = json.loads(http('tgdd', API['tgdd'] + '/Cate/GetproductCateV2', {'pageIndex': page, 'pageSize': 100, 'provinceId': TINH['mwg'], 'urlCate': 'may-tinh-bang', 'cateId': '', 'filters': [{'filterId': 1, 'filterTypeId': 6, 'sortName': 'FEATURED_PRODUCTS', 'url': ''}]}))
+        P = ((j or {}).get('data') or {}).get('products') or []
+        moi = 0
+        for p in P:
+            c, pps = p.get('productPEId'), p.get('productPrices') or []
+            if not c or not pps or c in ra or p.get('hiddenPrice') or (p.get('cateName') or '') != 'Máy tính bảng' or re.match(r'\s*(apple )?ipad', p.get('name') or '', re.I):
+                continue
+            x, moi = gia_web(pps), moi + 1
+            if x.get('price'):
+                ra[c] = {'n': p['name'].strip(), 'p': int(x['price']), 'l': int(x.get('sysPrice') or x['price']), 'u': WEB['tgdd'] + (p.get('url') or ''), 'ma': [c], 'ok': int(bool(x.get('isCanBuy'))), 'L': 'TB'}
+        if not moi:
+            break
+    return list(ra.values())
+
+
+def noi_phieu(mon, dm):
+    """-> {"mua gi|dieu kien": {'r': [loai hang], 'k': 1 neu tru Apple, Beats} | {'m': [[ten, gia, link, nha, con]], 'g': ghi chu} | {'w': link}}"""
+    K, ton, ra = {}, {}, {}
+    for m in mon:
+        for n in ('tgdd', 'tz'):
+            w = m['of'].get(n) or {}
+            if w.get('st') in (0, 1):
+                ton[n, w['n']] = w
+            for q in w.get('ph') or []:
+                K.setdefault(q[2] + '|' + q[3], (kd(q[2]).strip(), kd(q[3])))
+    # cung ten = cac mau cua mot mon
+    nhom = collections.defaultdict(list)
+    for n in ('tgdd', 'tz'):
+        for w in dm.get(n) or []:
+            nhom[n, w['L'], w['n']].append(w)
+    can, hoi = {}, {}
+    for k, (mua, dk) in K.items():
+        rong = [l for l, t in (('DT', 'smartphone'), ('TB', 'tablet'), ('DH', 'dong ho'), ('PK', 'phu kien')) if t in mua]
+        if 'PK' in rong:
+            ra[k] = {'r': rong, 'k': int('apple' in dk)}
+            continue
+        if mua.startswith('tablet'):
+            try:
+                T = collections.defaultdict(list)
+                for w in tablet_khac():
+                    if w['p'] < 5000000:
+                        T['tgdd', 'TB', w['n']].append(w)
+                can[k] = (list(T), '')
+                nhom.update(T)
+                hoi.update(T)
+                continue
+            except Exception as e:  # noqa  khong lay duoc thi chi dan toi web
+                print('Tablet:', str(e)[:80])
+        r = next((r for r in PH_MON if re.search(r[0], mua)), None)
+        if r:
+            D = [g for g in nhom if g[1] == r[1] and re.search(r[2], kd(g[2]).strip()) and not (r[3] and re.search(r[3], kd(g[2])))]
+            if 'chuot, ban phim apple' in mua:
+                D = [g for g in D if 'apple' in kd(g[2]) or 'apple' in kd(nhom[g][0].get('b') or '')]
+            can[k] = (D, r[4])
+            hoi.update({g: nhom[g] for g in D})
+        else:
+            u = next((u for a, u in PH_WEB if re.search(a, mua)), '')
+            ra[k] = {'w': WEB['tgdd'].rstrip('/') + '/' + u if u else ''}
+
+    def mot(g):
+        w = ton.get((g[0], g[2]))
+        if w:
+            return g, [g[2], w['p'], w['u'], g[0], w['st']]
+        V = sorted((dict(v) for v in hoi[g]), key=lambda v: v['p'])
+        w = {**V[0], 'phu': V[1:]}
+        if any(v['ok'] for v in V):
+            hoi_ton(g[0], w)
+        else:
+            w['st'] = 0
+        return g, [g[2], w['p'], w['u'], g[0], w.get('st', -1)]
+    with cf.ThreadPoolExecutor(6) as ex:
+        kq = dict(ex.map(mot, hoi))
+    for k, (D, ghi) in can.items():
+        G = {}  # TGDD, TopZone cung ten, cung gia, cung tinh trang thi mot dong
+        for x in (kq[g] for g in D):
+            t = G.setdefault((re.sub(r'[^a-z0-9]', '', kd(x[0])), x[1], x[4]), [*x[:3], [], x[4]])
+            t[3].append(x[3])
+        ra[k] = {'m': sorted(G.values(), key=lambda x: (x[4] != 1, x[1])), **({'g': ghi} if ghi else {})}
+    print('[phiếu]', len(K), 'loại,', len(hoi), 'món cụ thể,', sum(x[4] == 1 for x in kq.values()), 'còn hàng')
+    return ra
 
 
 def giam_chua_tru(x):
@@ -1634,6 +1756,10 @@ def main():
         cu['mon'], cu['so'] = giu + ra, {n: len(dm[n]) for n in NHA}
         cu['bao'].update(bao)
     doc = cu or {'ls0': ls0, 'luc': datetime.datetime.now(VN).isoformat(timespec='seconds'), 'so': {n: len(dm[n]) for n in NHA}, 'bao': bao, 'mon': ra}
+    try:
+        doc['pmd'] = noi_phieu(doc['mon'], dm)
+    except Exception as e:  # noqa  khong noi duoc phieu thi gia van phai co
+        print('Nối phiếu lỗi:', e)
     doc['pmh'] = gom_ma(doc['mon'])
     if mng:
         doc['mng'] = mng
