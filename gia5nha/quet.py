@@ -155,6 +155,8 @@ def mot_phieu(l):
         return None
     dk = [x.strip() for x in re.findall(r'\(([^)]*)\)', day)]
     t = re.sub(r'\s*\([^)]*\)', '', day)
+    # cau web de hieu nham la tru may tu 5 trieu; Hung chot 30/12/2026 la chi mua duoc may tu 5 trieu
+    dk = [re.sub(r'^trừ Apple, sản phẩm có giá từ 5\s*tr(iệu)? trở lên$', 'trừ Apple; chỉ áp dụng sản phẩm có giá từ 5 triệu trở lên', x, flags=re.I) for x in dk]
     k = re.search(r'((áp dụng\s*)?(cho\s*)?(đơn hàng|hóa đơn)\s*)?từ\s*\d[\d.,]*\s*(triệu|tr|đ|₫|k)(\s*trở lên)?', t, re.I)
     if k:
         dk.append(k[0].strip())
@@ -263,7 +265,7 @@ def noi_phieu(mon, dm):
             try:
                 T = collections.defaultdict(list)
                 for w in tablet_khac():
-                    if w['p'] < 5000000:
+                    if w['p'] >= 5000000:  # Hung chot 30/12/2026: phieu mua duoc may tu 5 trieu tro len
                         T['tgdd', 'TB', w['n']].append(w)
                 can[k] = (list(T), '')
                 nhom.update(T)
