@@ -327,12 +327,20 @@ def ma_giam(h):
     return ra
 
 
-def muc_giam(ma):
+# Muc giam that doc tren hinh, khi so o duoi ma la ten mon chu khong phai so tien (Heston 60, Heston Sub 200)
+MA_HINH = {'HESTON.60': (1100000, 0), 'HESTONSUB.200': (700000, 0)}
+
+
+def muc_giam(ma, ten=()):
     """So tien nam sau dau cham cuoi: KILBURN.400 = 400.000d, CAMC220.100K = 100.000d, PKCN.5 = 5%. Khong ro thi (0, 0)."""
+    if ma in MA_HINH:
+        return MA_HINH[ma]
     k = re.search(r'\.(\d{1,4})(K|TR|TRIEU)?$', ma)
     if not k:
         return 0, 0
     n = int(k[1])
+    if not k[2] and any(re.search(r'(?<!\d)' + k[1] + r'(?!\d)', t) for t in ten):  # so trung voi ten mon: khong doan
+        return 0, 0
     if k[2] in ('TR', 'TRIEU'):
         return n * 1000000, 0
     return (n * 1000, 0) if k[2] or n >= 50 else (0, n) if n <= 30 else (0, 0)
@@ -347,8 +355,9 @@ def gom_ma(mon):
                 g = M.setdefault(ma, {'ma': ma, 'anh': anh, 'mon': []})
                 than = re.sub(r'[^a-z0-9]', '', kd(ma.rsplit('.', 1)[0]))
                 g['mon'].append([m['id'], n, int(any(len(t) > 3 and t in than for t in re.findall(r'[a-z0-9]+', kd(m['n']))))])
+    ten = {m['id']: m['n'] for m in mon}
     for g in M.values():
-        g['g'], g['pt'] = muc_giam(g['ma'])
+        g['g'], g['pt'] = muc_giam(g['ma'], [ten[x[0]] for x in g['mon'] if x[2]])
         if not any(x[2] for x in g['mon']):
             for x in g['mon']:
                 x[2] = 1
@@ -436,7 +445,7 @@ def gon_ma(L, nay, dem, cu):
     ngay, ra = nay.date().isoformat(), []
     tu = {g['ma']: g.get('tu') or ngay for g in cu.get('ma', [])}
     for g in L:
-        a, b = muc_giam(g['ma'])
+        a, b = muc_giam(g['ma'], [d[0] for d in g['mon'].values() if d[4]])
         mon = sorted(g['mon'].values(), key=lambda d: (-d[4], d[0]))
         ra.append({'ma': g['ma'], 'anh': g['anh'], 'g': a, 'pt': b, 'tu': tu.get(g['ma'], ngay), 'n': len(mon), 'mon': mon[:120]})
     co = {g['ma'] for g in ra}
