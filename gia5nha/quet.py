@@ -147,6 +147,42 @@ def qua_tang(x):
     return ra[:5]
 
 
+def mot_phieu(l):
+    """Mot phieu mua hang (PMH) tren web -> [so tien, phan tram, mua gi, dieu kien]; None neu khong phai phieu. Tab PMH, Hung yeu cau 30/12/2026."""
+    day = html.unescape(re.sub(r'<[^>]*>', ' ', l.get('displayName') or l.get('name') or ''))
+    day = re.sub(r'\s+', ' ', re.sub(r'\(\s*Xem chi tiết[^)]*\)?', '', day, flags=re.I)).strip(' .-')
+    if not re.match(r'(tặng\s+)?(phiếu|pmh|voucher)\b', day, re.I):
+        return None
+    dk = [x.strip() for x in re.findall(r'\(([^)]*)\)', day)]
+    t = re.sub(r'\s*\([^)]*\)', '', day)
+    k = re.search(r'(áp dụng\s*)?(cho\s*)?(đơn hàng|hóa đơn)\s*từ\s*\d[\d.,]*\s*(triệu|tr|đ|₫|k)(\s*trở lên)?', t, re.I)
+    if k:
+        dk.append(k[0].strip())
+        t = t.replace(k[0], '')
+    pt = re.search(r'(\d+)\s*%', t)
+    v = max(_tien(t) or [0]) or int(l.get('toValue') or 0)
+    t = re.sub(r'^(tặng\s+)?(phiếu mua hàng|pmh|voucher|phiếu)\b', '', t, flags=re.I)
+    t = re.sub(r'(trị giá)?\s*(giảm)?\s*\d+\s*%(\s*tối đa)?|(trị giá)?\s*\d[\d.,]*\s*(đ|₫|vnđ)', ' ', t, flags=re.I)
+    t = re.sub(r'\s+', ' ', t).strip(' .,-')
+    t = re.sub(r'^((áp dụng|để|cho|mua|trị giá)\s+)+', '', t, flags=re.I).strip(' .,-')
+    if not v and not pt:
+        return None
+    return [v, int(pt[1]) if pt else 0, t[:140] if re.match('i[A-Z]', t) else t[:1].upper() + t[1:140], '; '.join(dk)[:200]]
+
+
+def phieu_tat(x):
+    """Tat ca phieu cua muc gia x: [so tien, %, mua gi, dieu kien, tien giam phai bo neu chon phieu (0 = tang them)]."""
+    ra = []
+    for g in (x.get('promotions') or {}).get('giftPromotions') or []:
+        L = g.get('lstGift') or []
+        chon = g.get('type') == 4 and len(L) > 1
+        giam = max([int(l.get('discountValue') or 0) or max(_tien(re.sub(r'<[^>]*>', ' ', l.get('displayName') or '')) or [0]) for l in L if l.get('giftType') == 1] or [0]) if chon else 0
+        for q in map(mot_phieu, L):
+            if q and (not chon or giam) and q + [giam] not in ra:
+                ra.append(q + [giam])
+    return sorted(ra, key=lambda q: -q[0])
+
+
 def giam_chua_tru(x):
     """"Chon 1: giam tien HOAC qua": gan nhu mon nao web cung tru san vao gia. Chi tra ve so tien khi chac chan web CHUA tru
     (khong chon san, va phan giam so voi niem yet da do khuyen mai khac tao ra het) de tool tru not (Hung chot 29/12/2026)."""
@@ -279,6 +315,9 @@ def mon_mwg(nha, p, loai):
     q = qua_tang(x)
     if q:
         them['qt'] = q
+    f = phieu_tat(x)
+    if f:
+        them['ph'] = f
     g = giam_chua_tru(x)
     if 0 < g < x['price'] * .4:
         them['gt'] = g
@@ -1150,8 +1189,8 @@ def ton_fpt(w, sku, gia):
 
 def mang_nhan(w, v):
     """Gia lay theo mau v thi nhan, so suat, gia tai shop cung phai la cua mau v. mc = ma cua mau do."""
-    km = {k: v[k] for k in ('km', 'pt', 'oo', 'tc', 'qt', 'gt') if k in v}
-    for k in ('km', 'pt', 'oo', 'tc', 'qt', 'gt'):
+    km = {k: v[k] for k in ('km', 'pt', 'oo', 'tc', 'qt', 'gt', 'ph') if k in v}
+    for k in ('km', 'pt', 'oo', 'tc', 'qt', 'gt', 'ph'):
         w.pop(k, None)
     w.update(km, mc=str(v['ma'][0]))
 
@@ -1460,7 +1499,7 @@ def main():
         of = g['of']
         w = of.get('tgdd') or of.get('tz') or of.get('fpt') or of.get('cps') or of.get('vt')
         ra.append({**({'don': 1} if 'don' in g else {}), **({'gan': g['gan']} if 'gan' in g else {}), 'id': ma_nhom(g), 'n': ten_gon(w['n'], g['L']), 'b': w['b'], 'L': g['L'], 'im': (of.get('tgdd') or of.get('tz') or {}).get('im') or '',
-                   'of': {n: {k: x[k] for k in ('n', 'p', 'l', 'u', 'st', 'ch', 'loi', 'km', 'pt', 'oo', 'tc', 'mc', 'hs', 'qt', 'gt', 'pm') if k in x} for n, x in of.items()}})
+                   'of': {n: {k: x[k] for k in ('n', 'p', 'l', 'u', 'st', 'ch', 'loi', 'km', 'pt', 'oo', 'tc', 'mc', 'hs', 'qt', 'gt', 'pm', 'ph') if k in x} for n, x in of.items()}})
     if len(ra) < (10 if a.loai else 50):
         print('LỖI: ghép được quá ít, giữ dữ liệu cũ', bao)
         return 1
