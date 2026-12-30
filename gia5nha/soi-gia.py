@@ -102,8 +102,11 @@ def lam_anh(tam):
 
         def do_GET(self):
             p = self.path.split('?')[0]
-            if p == '/da-lam.json':
-                b = json.dumps(da_lam(nay())).encode()
+            if p in ('/da-lam.json', '/gia-erp'):
+                d = da_lam(nay()) if p == '/da-lam.json' else Q.gia_erp()
+                if d is None:
+                    return self.send_error(404)
+                b = json.dumps(d).encode()
                 self.send_response(200)
                 self.send_header('Content-Type', 'application/json')
                 self.send_header('Content-Length', str(len(b)))
@@ -218,7 +221,8 @@ def bao_kho(ngay):
                 chep(os.path.join(DATA, 'lich-su', f), os.path.join(g, 'du-lieu', 'lich-su', f))
         os.makedirs(os.path.join(g, 'du-lieu', 'soi-gia'), exist_ok=True)
         with open(os.path.join(g, 'du-lieu', 'soi-gia', ngay + '.json'), 'w', encoding='utf-8') as f:
-            json.dump({'luc': d['luc'], 'may': 'laptop', 'n': d['n'], 'mon': d['mon']}, f)
+            # kho cong khai: mon lay gia ERP thi chi ghi gia web, khong de gia ERP doc duoc
+            json.dump({'luc': d['luc'], 'may': 'laptop', 'n': d['n'], 'mon': {**d['mon'], **d.get('web', {})}}, f)
         theo_doi(g)
     return day_kho(viec, f'Gia 5 nha {ngay} (laptop)')
 
@@ -402,7 +406,7 @@ def main():
         with open(os.path.join(NHO, ngay + '.txt'), 'w', encoding='utf-8-sig') as f:
             f.write(f"SOI GIÁ {ngay}. NỘI BỘ, không gửi khách.\n{kq['n']} ảnh ở {den}\n" + ''.join('Lưu ý: ' + b + '\n' for b in kq['bao'] + kq['loi']) + kq['bc'] + '\n')
         with open(dau, 'w', encoding='utf-8') as f:
-            json.dump({'luc': datetime.datetime.now(VN).isoformat(timespec='seconds'), 'n': kq['n'], 'den': den, 'mon': kq['mon'], 'file': T}, f, ensure_ascii=False)
+            json.dump({'luc': datetime.datetime.now(VN).isoformat(timespec='seconds'), 'n': kq['n'], 'den': den, 'mon': kq['mon'], 'web': kq.get('web', {}), 'file': T}, f, ensure_ascii=False)
         ghi(f"XONG: {kq['n']} ảnh vào {den}", *kq['bao'], *kq['loi'])
         bao_kho(ngay)
         return 0

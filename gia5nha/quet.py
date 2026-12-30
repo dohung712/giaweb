@@ -1336,6 +1336,19 @@ def lich_su(N, nay):
     return (co[0] if co else nay), ra
 
 
+ERP = r'C:\Users\Admin\giaweb-tu-dong\radar-hist.json.gz'
+
+
+def gia_erp():
+    """Gia ERP gan nhat tung ma, doc tren may sieu thi. May khac khong co file nay thi tra ve None."""
+    try:
+        with gzip.open(ERP, 'rt', encoding='utf-8') as f:
+            d = json.load(f)
+        return {'dates': d['dates'], 'items': {c: {'h': v['h'][-1:]} for c, v in d['items'].items() if v.get('h')}}
+    except (OSError, ValueError, KeyError, EOFError):
+        return None
+
+
 def noi_ma(mon, N):
     """x['me'] = ma hang moi mau cua mon tren TGDD, TopZone, trung ma ERP nen trang noi duoc gia ERP (Hung yeu cau 30/12/2026)."""
     theo = {ma_nhom(g): g for g in N}
