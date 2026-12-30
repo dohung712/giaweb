@@ -157,6 +157,42 @@ def giam_chua_tru(x):
                 for l in g.get('lstGift') or [] if l.get('giftType') == 1 and not l.get('isSelected')] or [0])
 
 
+def ma_giam(h):
+    """Ma dan vao gio hang tren trang mon, vi du KILBURN.400 (Hung yeu cau 30/12/2026): [(ma, anh banner, cac ma hang web ghi ap dung)]."""
+    ra = []
+    for b in re.findall(r'\{"bannerId":\d+,"link":"\[([A-Za-z0-9._-]{3,40})\]".*?(?=\{"bannerId"|\}\])', h):
+        k = re.search(r'\{"bannerId":\d+,"link":"\[' + re.escape(b) + r'\]","pathUrl":"([^"]*)".*?"description":"([^"]*)"', h)
+        if k and not b.upper().startswith('B2S'):  # B2S = HS-SV, da co muc rieng
+            ra.append((b.upper(), k[1], {x.strip() for x in k[2].split(',')}))
+    return ra
+
+
+def muc_giam(ma):
+    """So tien nam sau dau cham cuoi: KILBURN.400 = 400.000d, CAMC220.100K = 100.000d, PKCN.5 = 5%. Khong ro thi (0, 0)."""
+    k = re.search(r'\.(\d{1,4})(K?)$', ma)
+    if not k:
+        return 0, 0
+    n = int(k[1])
+    return (n * 1000, 0) if k[2] or n >= 50 else (0, n) if n <= 30 else (0, 0)
+
+
+def gom_ma(mon):
+    """Danh sach ma tu nhan w['pm'] cua tung mon. Web hay ghi du ma hang (ma camera C220 gan ca 71 mau) nen co mon trung ten voi ma thi chi nhan mon do."""
+    M = {}
+    for m in mon:
+        for n in ('tgdd', 'tz'):
+            for ma, anh in (m['of'].get(n) or {}).get('pm') or []:
+                g = M.setdefault(ma, {'ma': ma, 'anh': anh, 'mon': []})
+                than = re.sub(r'[^a-z0-9]', '', kd(ma.rsplit('.', 1)[0]))
+                g['mon'].append([m['id'], n, int(any(len(t) > 3 and t in than for t in re.findall(r'[a-z0-9]+', kd(m['n']))))])
+    for g in M.values():
+        g['g'], g['pt'] = muc_giam(g['ma'])
+        if not any(x[2] for x in g['mon']):
+            for x in g['mon']:
+                x[2] = 1
+    return sorted(M.values(), key=lambda g: g['ma'])
+
+
 def lay_hssv(N):
     """Muc GIAM THEM cho Giao vien - Hoc sinh - Sinh vien chi co tren trang tung mon (backtoSchool), khong co trong API danh muc.
     Dong ho (tru Apple) hoi het; hang khac moi loai, moi hang do truoc 4 mon, thay co thi hoi het hang do."""
@@ -166,10 +202,12 @@ def lay_hssv(N):
             w = g['of'].get(n)
             if w and w.get('ok', 1) and (w.get('st') == 1 or g['L'] == 'DH'):
                 nhom[n, g['L'], kd(g.get('b') or w.get('b') or '').strip()].append(w)
-    dem = collections.Counter()
+    dem, da = collections.Counter(), set()
 
     def hoi(v):
         n, w = v
+        da.add(id(w))
+        w.pop('pm', None)
         ma = str(w.get('mc') or (w.get('ma') or [''])[0])
         try:
             h = http(n, w['u'].split('?')[0] + '?code=' + ma).replace('\\', '')
@@ -177,6 +215,10 @@ def lay_hssv(N):
             dem['lỗi'] += 1
             return False
         dem['trang'] += 1
+        pm = [(m, a) for m, a, hang in ma_giam(h) if ma in hang]
+        if pm:
+            w['pm'] = pm
+            dem['mã giảm'] += 1
         i = 0
         for m in re.finditer(r'"backtoSchool":(null|\{[^{}]*\})', h):
             gia = re.findall(r'"price":(\d+)', h[i:m.start()])
@@ -202,7 +244,9 @@ def lay_hssv(N):
             if any(kq[id(w)] for w in do):
                 sau += [(n, w) for w in con]
         list(ex.map(hoi, sau))
-    print('[HS-SV]', dict(dem))
+        # mon con hang chua mo trang o tren: mo not de tim ma giam
+        list(ex.map(hoi, [(n, w) for g in N for n in ('tz', 'tgdd') for w in [g['of'].get(n)] if w and w.get('ok', 1) and w.get('st') == 1 and id(w) not in da]))
+    print('[HS-SV, mã giảm]', dict(dem))
 
 
 def mon_mwg(nha, p, loai):
@@ -1254,6 +1298,7 @@ def cap_nhat_km(f):
     if doc.get('hsNgay') != nay.date().isoformat():  # HS-SV moi ngay chi can hoi mot lan
         lay_hssv(doc['mon'])
         doc['hsNgay'] = nay.date().isoformat()
+    doc['pmh'] = gom_ma(doc['mon'])
     doc['lucKm'] = nay.isoformat(timespec='seconds')
     gia_ngay(doc['mon'], list(theo.values()), nay.date().isoformat())
     ghi_doc(f, doc)
@@ -1415,7 +1460,7 @@ def main():
         of = g['of']
         w = of.get('tgdd') or of.get('tz') or of.get('fpt') or of.get('cps') or of.get('vt')
         ra.append({**({'don': 1} if 'don' in g else {}), **({'gan': g['gan']} if 'gan' in g else {}), 'id': ma_nhom(g), 'n': ten_gon(w['n'], g['L']), 'b': w['b'], 'L': g['L'], 'im': (of.get('tgdd') or of.get('tz') or {}).get('im') or '',
-                   'of': {n: {k: x[k] for k in ('n', 'p', 'l', 'u', 'st', 'ch', 'loi', 'km', 'pt', 'oo', 'tc', 'mc', 'hs', 'qt', 'gt') if k in x} for n, x in of.items()}})
+                   'of': {n: {k: x[k] for k in ('n', 'p', 'l', 'u', 'st', 'ch', 'loi', 'km', 'pt', 'oo', 'tc', 'mc', 'hs', 'qt', 'gt', 'pm') if k in x} for n, x in of.items()}})
     if len(ra) < (10 if a.loai else 50):
         print('LỖI: ghép được quá ít, giữ dữ liệu cũ', bao)
         return 1
@@ -1447,6 +1492,7 @@ def main():
         cu['mon'], cu['so'] = giu + ra, {n: len(dm[n]) for n in NHA}
         cu['bao'].update(bao)
     doc = cu or {'ls0': ls0, 'luc': datetime.datetime.now(VN).isoformat(timespec='seconds'), 'so': {n: len(dm[n]) for n in NHA}, 'bao': bao, 'mon': ra}
+    doc['pmh'] = gom_ma(doc['mon'])
     if not a.loai:
         doc['hsNgay'] = doc['luc'][:10]
     ghi_doc(os.path.join(DATA, 'du-lieu.js'), doc)

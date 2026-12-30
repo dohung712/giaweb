@@ -68,6 +68,8 @@ textarea{width:100%;min-height:330px;border:1px solid var(--vien);border-radius:
 .gdd{margin-bottom:6px;line-height:1.4}.gdd a{color:var(--g2)}.gdd .xuong{color:var(--r)}.gdd .len{color:var(--yt)}.gdh{font-size:17px;margin:14px 0 8px}.gdl{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:13px;margin-top:4px}summary{cursor:pointer;color:var(--g2);font-weight:700;font-size:13px;padding:6px 0}@media(max-width:980px){.mon.gd>div:nth-child(3){grid-column:1/-1}}
 .kmo{font-size:11px;font-weight:700;line-height:1.3;margin-top:3px}
 #cua{position:fixed;inset:0;z-index:99;background:var(--bg);display:grid;place-items:center;padding:16px;overflow:auto}#cua form{background:var(--card);border-radius:16px;padding:24px;width:100%;max-width:380px;display:grid;gap:10px;box-shadow:0 4px 20px #0f172a14}#cua h1{font-size:24px;margin:0}#cua p{margin:0;color:var(--mut);font-size:14px;line-height:1.45}#cua label{font-weight:700;font-size:14px;margin-top:6px}#cua input{width:100%;font-size:16px;padding:12px;border:1px solid var(--vien);border-radius:10px}#cua .loi{color:var(--rt);font-weight:700}#cua .loi:empty{display:none}#cua .nut{margin-top:6px;min-height:46px}#cua a{color:var(--g2);font-weight:700}
+.ma{background:var(--card);border-radius:14px;padding:14px;margin-bottom:10px;display:grid;gap:8px}.mah{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}.mah>b{font-size:20px}.mag{font-size:18px;font-weight:800;color:var(--r)}.ma img{width:100%;max-width:480px;border-radius:8px}.ma ul{margin:0;padding:0;list-style:none}.ma li{padding:6px 0;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:2px 14px;justify-content:space-between}.ma li a{color:var(--g2);font-weight:700}
+.kqt{font-size:13px;font-weight:700;border-radius:6px;padding:3px 9px;margin-left:auto}.kqt.kc{background:var(--yb);color:var(--yt)}.kqt.k1{background:var(--gb);color:var(--g2)}.kqt.k0{background:var(--rb);color:var(--rt)}
 </style></head><body><div class="dau"><header><h1>Giá 5 nhà<span>Hàng có ở Đà Nẵng</span></h1><input type="search" id="tim" placeholder="Tìm tên món" aria-label="Tìm tên món"><div class="hang"><button class="nut" id="capkm">Cập nhật Flash sale</button><button class="nut c" id="quet">Quét giá</button></div></header></div>
 <div class="muc"><div><div class="seg" id="loai" role="group" aria-label="Loại hàng"></div></div></div>
 <main><p class="mut" id="luc" style="margin-bottom:10px"></p>
@@ -102,7 +104,7 @@ textarea{width:100%;min-height:330px;border:1px solid var(--vien);border-radius:
 <dialog id="hop" aria-labelledby="hten"><div class="hang" style="margin:0;justify-content:space-between"><b id="hten" style="font-size:18px"></b><button class="nut" id="dong">Đóng</button></div>
 <p class="mut" id="hng"></p><div class="hop"><div><div class="seg" id="kieu" role="group" aria-label="Kiểu ảnh"></div><div class="hang" style="margin:8px 0"><label for="cd1">Chủ đề</label><select class="cdsel" id="cd1" style="flex:1"></select></div><p class="mut" id="kieughi" style="margin-bottom:8px"></p><canvas id="cv" width="1080" height="1350"></canvas>
 <div class="hang"><button class="nut c" id="taianh">Tải ảnh giá</button><button class="nut" id="taihet">Tải hết các kiểu</button><button class="nut" id="taigoc">Tải ảnh gốc sản phẩm</button></div>
-<div class="hang"><button class="nut" id="tcbat" aria-pressed="true">Trả chậm 0% trên ảnh</button><label for="tcngay">Chỉ từ</label><input id="tcngay" inputmode="numeric" placeholder="nghìn/ngày" style="width:120px"><span class="mut" id="tcghi"></span></div><div class="hang"><button class="nut" id="quabat" aria-pressed="true">Quà tặng trên ảnh và bài</button><span class="mut" id="quaghi"></span></div><p class="mut" id="happle"></p></div>
+<div class="hang"><button class="nut" id="tcbat" aria-pressed="true">Trả chậm 0% trên ảnh</button><label for="tcngay">Chỉ từ</label><input id="tcngay" inputmode="numeric" placeholder="nghìn/ngày" style="width:120px"><span class="mut" id="tcghi"></span></div><div class="hang"><button class="nut" id="quabat" aria-pressed="true">Quà tặng trên ảnh và bài</button><span class="mut" id="quaghi"></span></div><div class="hang"><button class="nut" id="pmbat" aria-pressed="true">Dòng "giảm thêm" trên ảnh và bài</button></div><p class="mut" id="happle"></p></div>
 <div><div class="hang" style="margin:0 0 8px"><label for="gia">Giá ghi trên bài</label><input id="gia" inputmode="numeric"></div><textarea id="bai" aria-label="Nội dung bài viết"></textarea>
 <div class="hang"><button class="nut c" id="chep">Chép bài viết</button><span id="ok" class="mut" aria-live="polite"></span></div></div></div></dialog>
 <dialog id="hopap" aria-labelledby="apten"><div class="hang" style="margin:0;justify-content:space-between"><b id="apten" style="font-size:18px">Bảng giá Apple, chỉ có chữ</b><button class="nut" id="apdong">Đóng</button></div>
@@ -155,7 +157,7 @@ const CUA=(()=>{
   addEventListener('DOMContentLoaded',()=>{
     if(vao){const b=document.createElement('button');b.className='nut';b.textContent='Đăng xuất';b.title=s0.me.name||'';b.onclick=ra;document.querySelector('header .hang').append(b)}
     kiem()});
-  return{vao};
+  return{vao,rpc:async(f,b)=>goi('/rest/v1/rpc/'+f,b,(await phien()).at)};
 })();
 if(CUA.vao)document.write('<script src="du-lieu/du-lieu.js"><\/script>');
 else document.head.insertAdjacentHTML('beforeend','<style>body>:not(#cua){display:none!important}</style>');
@@ -202,8 +204,15 @@ const daTru=x=>/^giảm [\d.]+đ hoặc /i.test(x[0]),giamSan=m=>m.nhat&&(m.of[m
 const hsCo=(m,p)=>m.hs&&p===m.p?m.hs:0,giaThuong=(m,p)=>p+hsCo(m,p),HSAI='Giáo viên, Học sinh, Sinh viên',
  // quà của TGDĐ, TopZone: chỉ ghi khi giá chốt là giá của mình (lấy giá đối thủ thì không cộng quà)
  quaCo=(m,p)=>QUA&&p===m.p&&MINH.includes(m.nhat)&&(m.of[m.nhat].qt||[]).filter(x=>!daTru(x))||[],hoaDau=t=>t.charAt(0).toUpperCase()+t.slice(1),
- chuQua=t=>/^giảm /i.test(t)?hoaDau(t):/^(tặng|miễn phí)/i.test(t)?hoaDau(t):'Tặng '+t.charAt(0).toLowerCase()+t.slice(1);
+ chuQua=t=>/^(giảm|liên hệ) /i.test(t)?hoaDau(t):/^(tặng|miễn phí)/i.test(t)?hoaDau(t):'Tặng '+t.charAt(0).toLowerCase()+t.slice(1);
 const quaAnh=chuQua;
+/* Mã giảm dán vào giỏ hàng, vd KILBURN.400 (Hùng chốt 30/12/2026): KHÔNG trừ vào giá. Ảnh và bài chỉ ghi "Liên hệ nhân viên để được giảm thêm";
+   nhân viên bấm "Áp dụng được tại quầy" thì ghi thêm số tiền, bấm "Không áp dụng" thì bỏ dòng này. Số tiền = giá đang ghi trừ (giá web mình trừ mã), nên không hứa quá mức. */
+let KQ={},KQLOI='',PMB=true;try{PMB=localStorage.getItem('gia5nha-magiam')!=='0'}catch(e){}
+const PMH=D.pmh||[],PMM={};for(const g of PMH)for(const [id,n,k] of g.mon)if(k)(PMM[id]??=[]).push([g,n]);
+const mucGiam=(g,p)=>g.g||Math.floor(p*g.pt/1e5)*1000,kqMa=g=>KQ[g.ma]?KQ[g.ma].kq:-1;
+function giamThem(m,p){let b=null;for(const [g,n] of PMM[m.id]||[]){const w=m.of[n],v=w&&mucGiam(g,w.p),x=v?Math.floor((p-w.p+v)/1000)*1000:0,k=kqMa(g);if(k!==0&&x>=20000&&(!b||(k===1)-(b.ok)>0||(k===1)===b.ok&&x>b.x))b={g,x,ok:k===1}}return b}
+const chuGT=(m,p)=>{const k=PMB&&giamThem(m,p);return k?'Liên hệ nhân viên để được giảm thêm'+(k.ok?' '+tien(k.x):''):''},quaVe=(m,p)=>[...(t=>t?[[t,t]]:[])(chuGT(m,p)),...quaCo(m,p)].slice(0,2);
 let QUA=true;try{QUA=localStorage.getItem('gia5nha-qua')!=='0'}catch(e){}
 /* Giá online có giờ của TGDĐ, TopZone (km: k = giờ hết, c/m = còn/tổng suất). Hết giờ thì trở về giá thường (pt). */
 function hetGio(){let n=0;for(const m of D.mon)for(const k of MINH){const w=m.of[k];if(w&&w.km&&w.km.k&&Date.now()>Date.parse(w.km.k+'+07:00')){w.p=w.pt||w.p;delete w.km;n++}}return n}
@@ -291,6 +300,17 @@ function dongGia(m,ch){const G=new Map;for(const x of doiLoc(m,ch)){const k=[x.c
  const lich=NHA.filter(n=>m.g[n]&&m.of[n]).map(n=>`<div><b>${TEN[n]}</b>${[...m.g[n]].reverse().map(g=>`<br>${g[0]===g[1]?ngan(g[0]):ngan(g[0])+' đến '+ngan(g[1])}: ${tien(g[2])}`).join('')}</div>`).join('');
  return `<article class="mon gd"><div class="hinh" data-a="${m.a||''}">${m.a?'':'chưa có ảnh'}</div><div><div class="ten">${esc(m.n)}</div><button class="sao" data-sao="${m.id}" aria-pressed="${dangTheo(m)}">${dangTheo(m)?'★ Đang theo dõi':'☆ Theo dõi'}</button>${m.tt==='dat'||m.tt==='het'?'<span class="the v">Mình hết ở Đà Nẵng</span>':''}</div>
  <div>${[...G.values()].map(({x,ds})=>`<div class="gdd"><b class="${x.d<0?'xuong':'len'}">${x.d<0?'▼ Giảm':'▲ Tăng'} ${tien(Math.abs(x.d))}</b> <span>${ds.map(n=>`<a href="${esc(m.of[n].u)}" target="_blank" rel="noopener">${TEN[n]}</a>`).join(', ')}: ${tien(x.cu)} ${x.d<0?'còn':'lên'} <b>${tien(x.nay)}</b> (${(Math.abs(x.d)/x.cu*100).toFixed(1).replace('.',',')}%)</span><br><span class="mut">${Date.parse(x.ngay)-Date.parse(x.truoc)>864e5?`Đổi giá trong khoảng ${ngan(x.truoc)} đến ${ngan(x.ngay)}`:`Đổi giá ngày ${ngan(x.ngay)}`}${ds.some(n=>m.of[n].km)?', đang là giá online có thời hạn':''}</span></div>`).join('')}<details><summary>Giá từng ngày</summary><div class="gdl">${lich}</div></details></div>${chotHTML(m)}</article>`}
+/* Tab Mã giảm (Hùng yêu cầu 30/12/2026): nhân viên thử mã tại quầy rồi bấm kết quả, lưu chung, có tên người bấm */
+const KQT={'-1':'Chưa check tại quầy',1:'Áp dụng được tại quầy',0:'Không áp dụng tại quầy'},chuMuc=g=>g.g?'giảm '+tien(g.g):g.pt?`giảm ${g.pt}%`:'xem mức giảm trên hình';
+function veMa(){$('#hien').hidden=true;$('#them').hidden=true;const q=kd($('#tim').value).split(/\s+/).filter(Boolean),T=Object.fromEntries(D.mon.map(m=>[m.id,m])),
+  L=PMH.filter(g=>q.every(t=>kd(g.ma+' '+g.mon.map(x=>x[2]&&T[x[0]]?T[x[0]].n:'').join(' ')).includes(t))).sort((a,b)=>kqMa(a)-kqMa(b)&&(kqMa(a)===-1?-1:kqMa(b)===-1?1:kqMa(b)-kqMa(a))||b.g-a.g);
+ $('#dem').textContent=`${L.length} mã trên web TGDĐ, TopZone ngày ${ngayVN()}, còn ${L.filter(g=>kqMa(g)<0).length} mã chưa check. Thử nhập mã khi lên đơn tại quầy rồi bấm kết quả, cả siêu thị cùng thấy. Giá trên ảnh không trừ mã.`+(KQLOI?' '+KQLOI:'');
+ $('#ds').innerHTML=L.map(g=>{const k=kqMa(g),x=KQ[g.ma],M_=g.mon.filter(y=>y[2]&&T[y[0]]&&T[y[0]].of[y[1]]),lq=new Set(g.mon.filter(y=>!y[2]).map(y=>y[0])).size;
+  return `<article class="ma"><div class="mah"><b>${esc(g.ma)}</b><button class="nut" data-chepma="${esc(g.ma)}">Chép mã</button><span class="kqt k${k<0?'c':k}">${KQT[k]}</span></div><div class="mag">${hoaDau(chuMuc(g))}</div>${/^https:\/\/[\w.-]+\.tgdd\.vn\//.test(g.anh)?`<img src="${esc(g.anh)}" alt="Hình mã ${esc(g.ma)} trên web" loading="lazy" referrerpolicy="no-referrer">`:''}
+  <ul>${M_.map(([id,n])=>{const m=T[id],w=m.of[n],v=mucGiam(g,w.p);return `<li><a href="${esc(w.u)}" target="_blank" rel="noopener">${esc(m.n)}</a><span>${TEN[n]} ${tien(w.p)}${v?`, dùng mã còn <b>${tien(w.p-v)}</b>`:''}</span></li>`}).join('')}</ul>${lq?`<p class="mut">Web còn gắn mã này ở ${lq} món khác nhưng tên không khớp mã, nên không tính.</p>`:''}
+  ${WEB?`<div class="hang"><button class="nut" data-kqm="${esc(g.ma)}" data-kq="1" aria-pressed="${k===1}">Áp dụng được tại quầy</button><button class="nut" data-kqm="${esc(g.ma)}" data-kq="0" aria-pressed="${k===0}">Không áp dụng</button>${k<0?'':`<button class="nut" data-kqm="${esc(g.ma)}" data-kq="">Check lại</button>`}</div>`:''}${x?`<p class="mut">${esc(x.ten)} check lúc ${new Date(x.at).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'})}</p>`:''}</article>`}).join('')||`<p class="mon" style="display:block">${PMH.length?'Không có mã nào khớp.':'Hôm nay chưa thấy mã giảm nào.'}</p>`}
+async function napKQ(){if(!WEB){KQLOI='Bấm kết quả check trên bản web, ở đây chỉ xem mã.';return}try{KQ=await CUA.rpc('gia_ma_doc',{})||{};KQLOI=''}catch(e){KQLOI='Chưa tải được kết quả check: '+e.message}if(PMH.length&&!document.querySelector('dialog[open]'))ve()}
+async function ghiKQ(ma,kq,b){b.disabled=true;try{KQ=await CUA.rpc('gia_ma_ghi',{p_ma:ma,p_kq:kq})||{};KQLOI='';ve()}catch(e){KQLOI='Chưa lưu được: '+e.message;ve()}}
 function veGia(){const L=loc(),ch=gChieu(GD.nh),seg=(o,k,cu)=>Object.entries(o).map(([v,t])=>`<button data-${k}="${v}" aria-pressed="${String(cu)===v}">${t}</button>`).join('');
  $('#gdnhom').innerHTML=Object.entries(GNHOM).map(([k,v])=>`<button data-gn="${k}" aria-pressed="${GD.nh===k}">${v[0]} (${locGia(k).length})</button>`).join('');$('#gdky').innerHTML=seg(GKY,'gk',GD.ky);
  $('#gdweb').innerHTML=seg({'':'Mọi web',minh:'TGDĐ, TopZone',doi:'Đối thủ'},'gw',GD.web);$('#gdch').hidden=!!GNHOM[GD.nh][2];$('#gdch').innerHTML=seg({0:'Tăng và giảm','-1':'Chỉ giảm',1:'Chỉ tăng'},'gc',GD.ch);
@@ -335,6 +355,7 @@ function dong(m){
  if(suatIt(m,m.p))t.push('<span class="the r">Suất giới hạn, thấp hơn hệ thống khác nhiều</span>');
  if(m.hs)t.push(`<span class="the r">${APHS}: đã giảm thêm ${tien(m.hs)}, giá thường ${tien(m.p+m.hs)}</span>`);
  const qa=quaCo(m,m.p);if(qa.length)t.push(`<span class="the v" title="${esc(qa.map(x=>x[1]).join('\n'))}">🎁 ${esc(chuQua(qa[0][0]))}${qa.length>1?` và ${qa.length-1} quà khác`:''}</span>`);
+ for(const [g] of PMM[m.id]||[])t.push(`<span class="the ${kqMa(g)===0?'':'v'}">Mã ${esc(g.ma)}: ${chuMuc(g)}, ${KQT[kqMa(g)].toLowerCase()}</span>`);
  if(S.top==='qt')for(const x of doiGia(m))t.push(`<span class="the ${x.d<0?'r':'v'}">${TEN[x.n]} ${chuDoi(x)}</span>`);
  const dy=S.top==='day'&&day(m,S.ng);if(dy)t.push(`<span class="the">Thấp nhất ${dy.so} ngày có giá: ${TEN[dy.n]} từ ${tien(dy.cao)} xuống ${tien(dy.nay)}, giảm ${tien(dy.cao-dy.nay)}</span>`);
  if(S.top&&gg)t.push(`<span class="the">Giảm ${gg}% so với niêm yết</span>`);
@@ -359,8 +380,8 @@ function ghiDay(){const s=soNgay(),v=n=>D.ls0.split('-').reverse().join('/');if(
  return `Giá web đang ở mức thấp nhất trong ${Math.min(s,S.ng)} ngày qua, giảm nhiều nhất xếp trước. Đồng hồ, phụ kiện chỉ lấy trên 2 triệu.`+(s<S.ng?` CHƯA ĐỦ ${S.ng} NGÀY: mới có giá từ ${v()}, đủ vào ${duNgay(S.ng)}.`:'')}
 function ve(){
  const nh_=D.mon.filter(anDi).length;$('#hien').hidden=!nh_;$('#hien').textContent=HIEN?`Ẩn lại ${nh_} món`:`Hiện ${nh_} món đang ẩn`;$('#hien').setAttribute('aria-pressed',HIEN);
- $('#loai').innerHTML=Object.entries(LOAI).map(([k,v])=>`<button data-l="${k}" aria-pressed="${!S.gia&&S.loai===k}">${v}</button>`+(k?'':`<button data-gia="1" aria-pressed="${!!S.gia}">Giá thay đổi</button>`)).join('');
- document.querySelectorAll('main>.khung').forEach(e=>e.hidden=e.id==='khgia'?!S.gia:!!S.gia);if(S.gia)return veGia();
+ $('#loai').innerHTML=Object.entries(LOAI).map(([k,v])=>`<button data-l="${k}" aria-pressed="${!S.gia&&!S.ma&&S.loai===k}">${v}</button>`+(k?'':`<button data-gia="1" aria-pressed="${!!S.gia}">Giá thay đổi</button><button data-tabma="1" aria-pressed="${!!S.ma}">Mã giảm (${PMH.length})</button>`)).join('');
+ document.querySelectorAll('main>.khung').forEach(e=>e.hidden=e.id==='khgia'?!S.gia:!!(S.gia||S.ma));$('#chonbar').hidden=!!S.ma;if(S.ma)return veMa();if(S.gia)return veGia();
  const L=loc();veHang();
  $('#tt').innerHTML=Object.entries(TT).map(([k,v])=>`<button data-tt="${k}" aria-pressed="${!S.top&&S.tt===k}">${k==='het'&&!HIEN?'Chưa hỏi tồn':v} (${MON().filter(m=>locL(m)&&thuoc(m,k)&&(!S.tot||totNhat(m))).length})</button>`).join('');
  $('#dem').textContent=L.length+' món. '+(S.on==='re'?'Đang lọc giá online của TGDĐ, TopZone thấp hơn mọi web khác đang bán (web báo hết ở Đà Nẵng thì không so). ':S.on?'Đang lọc món TGDĐ, TopZone có giá online riêng. ':'')+(S.top?{t50:S.loai?'Giá thấp nhất cả 5 nhà, giảm nhiều % xếp trước.':'Giá thấp nhất cả 5 nhà, giảm nhiều % xếp trước: 20 điện thoại, 10 đồng hồ trên 2 triệu, 20 phụ kiện trên 2 triệu. Chọn một loại hàng để xem 50 món của loại đó.',tgdd:'Món trên 2 triệu, TGDĐ đang có hàng ở Đà Nẵng, giá thấp nhất cả 5 nhà, giảm nhiều % xếp trước.',day:ghiDay(),qt:'Món vừa đổi giá so với lần quét ngày trước xếp đầu. Bấm ngôi sao ở từng món để thêm hoặc bỏ theo dõi.',tz:'Món trên 2 triệu, TopZone đang có hàng ở Đà Nẵng, giá thấp nhất cả 5 nhà, giảm nhiều % xếp trước.'}[S.top]+(S.top==='day'||S.top==='qt'?'':' Món Viettel rẻ hơn mà chưa bấm Hết thì không tính.'):S.tot?'Chỉ hiện món làm bài được mà giá chốt thấp nhất cả 5 nhà, giảm nhiều % xếp trước. Đã bỏ món lệch giá bất thường.':{all:'Mọi món so được giá, cả món mình không bán.',co:'Giá chốt là giá thấp nhất trong các nhà đang có hàng ở Đà Nẵng.',dat:'TGDĐ và TopZone đều hết ở Đà Nẵng. Giá chốt lấy theo đối thủ đang có hàng, giá web mình thấp hơn thì lấy giá mình.',vt:'Bấm vào giá Viettel, chọn "Xem địa chỉ có hàng" và Đà Nẵng, rồi quay lại bấm Còn hoặc Hết.',ko:'TGDĐ và TopZone không có món này trên web nên không làm bài.',het:'Không nhà nào xác nhận còn hàng ở Đà Nẵng.'}[S.tt]);
@@ -375,12 +396,14 @@ function ve(){
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(b.id==='hien'){HIEN=!HIEN;S.n=40;ve();return}
  if(d.top){S.top=S.top===d.top?'':d.top;S.tot=false;S.tt='all';S.n=50;$('#xep').value='mac';$('#nha').value='';$('#tim').value='';$('#okz').textContent='';ve()}
- else if(d.gia){S.gia=true;S.n=40;ve()}
+ else if(d.tabma){S.ma=true;S.gia=false;ve();napKQ()}
+ else if(d.kqm)ghiKQ(d.kqm,d.kq===''?null:+d.kq,b);else if(d.chepma){navigator.clipboard.writeText(d.chepma).then(()=>{b.textContent='Đã chép';setTimeout(()=>b.textContent='Chép mã',1500)}).catch(()=>{b.textContent='Không chép được'})}
+ else if(d.gia){S.ma=false;S.gia=true;S.n=40;ve()}
  else if(d.gn||d.gk||d.gw!==undefined||d.gc){if(d.gn)GD.nh=d.gn;else if(d.gk)GD.ky=+d.gk;else if(d.gc)GD.ch=+d.gc;else GD.web=d.gw;try{localStorage.setItem('gia5nha-doigia',JSON.stringify(GD))}catch(e){}S.n=40;ve()}
  else if(d.on){S.on=S.on===d.on?'':d.on;S.n=40;ve()}
  else if(d.ng){S.ng=+d.ng;ve()}else if(d.so){S.so=+d.so;ve()}
  else if(b.id==='tot'){S.top='';S.tot=!S.tot;b.setAttribute('aria-pressed',S.tot);if(S.tot)S.tt='all';$('#xep').value=S.tot?'pt':'chenh';S.n=40;ve()}
- else if(d.tt){S.top='';S.tt=d.tt;S.n=40;ve()}else if(d.l!==undefined){S.gia=false;S.loai=d.l;S.hg=S.nhh='';S.hetHang=false;S.n=40;ve()}
+ else if(d.tt){S.top='';S.tt=d.tt;S.n=40;ve()}else if(d.l!==undefined){S.gia=S.ma=false;S.loai=d.l;S.hg=S.nhh='';S.hetHang=false;S.n=40;ve()}
  else if(d.nhh!==undefined){S.nhh=d.nhh;S.n=40;if(S.hg&&!D.mon.some(m=>locL(m)))S.hg='';ve()}else if(d.hg!==undefined){S.hg=d.hg;S.n=40;ve()}else if(b.id==='themhang'){S.hetHang=!S.hetHang;ve();$('#themhang')?.focus()}
  else if(d.vt!==undefined){const m=D.mon.find(x=>x.id===d.id),v=+d.vt;if(XN[m.id]===v)delete XN[m.id];else XN[m.id]=v;luuXN();tinh(m);ve()}
  else if(d.sao){const m=D.mon.find(x=>x.id===d.sao),co=dangTheo(m);if(co)SAO[m.id]=0;else{delete SAO[m.id];if(!nhomQT(m).length)SAO[m.id]=1}localStorage.setItem('gia5nha-theodoi',JSON.stringify(SAO));guiSao();ve()}
@@ -426,7 +449,7 @@ const kmBai=k=>k?[`${k.fs?'⚡':'🌐'} ${k.ten}${kmChu(k)?': '+kmChu(k).replace
 const hsBai=(m,p)=>hsCo(m,p)?[`🎓 Giá áp dụng cho ${HSAI} (đã giảm thêm ${tien(m.hs)}). Khách khác: ${tien(p+m.hs)}`]:[],quaBai=(m,p)=>{const Q=quaCo(m,p);return Q.length?['🎁 Ưu đãi kèm theo:',...Q.map(x=>'   • '+x[1])]:[]};
 function viet(m,p){
  const g=m.goc>p?m.goc:0,km=kmCua(m,p),b=giai(KA,[[m,p]]).bai;
- return [...(b?[b]:[]),`🔥 ${tenGon(m).toUpperCase()}`,`💰 Giá chỉ ${tien(p)}${hsCo(m,p)?` (${APHS})`:''}${g?`, giá niêm yết ${tien(g)}, giảm ${tien(g-p)}`:''}`,...hsBai(m,p),...kmBai(km),...(suatIt(m,p)?['⏳ '+CAUSUAT]:[]),...quaBai(m,p),'',
+ return [...(b?[b]:[]),`🔥 ${tenGon(m).toUpperCase()}`,`💰 Giá chỉ ${tien(p)}${hsCo(m,p)?` (${APHS})`:''}${g?`, giá niêm yết ${tien(g)}, giảm ${tien(g-p)}`:''}`,...hsBai(m,p),...kmBai(km),...(suatIt(m,p)?['⏳ '+CAUSUAT]:[]),...quaBai(m,p),...(chuGT(m,p)?['📞 '+chuGT(m,p)]:[]),'',
  '✅ Hàng chính hãng, giá đẹp chốt liền tay!','👉 Nhắn tin hoặc gọi ngay để siêu thị tư vấn và chốt đơn cho bạn.',
  ...(tcCo(m)?tcBai(m):p>=3e6?['💳 Có hỗ trợ trả chậm, thu cũ đổi mới. Siêu thị tư vấn cụ thể từng món.']:[]),
  `⏰ Giá ngày ${ngayVN()}, có thể đổi theo ngày, số lượng có hạn.`,'',DIACHI].join('\n');
@@ -669,7 +692,7 @@ const XM=(s,l)=>`hsl(215 ${s}% ${l}%)`,CH_MAU={nen:XM(55,17),chu:'#fff',nhan:XM(
  for(const k in KIEU)delete KIEU[k];for(const k in moi){const [ten,goc,ve,dau,ch,g,cd]=moi[k];KIEU[k]={...cu[goc],ten,goc,ve,dau,ch,gia:g,cd,tren:null}}Object.assign(KIEU,cu)}
 async function veMau(m,p,G,cv,ka0){const apple=laApple(m),src=apple?'':await layAnh(m.a);let sp=null;if(src){const im=new Image;im.src=src;try{await im.decode();sp=tachNen(im,m.a,/tai nghe|cáp/i.test(m.n),/garmin/i.test(m.n))}catch(e){sp=null}}
  if(cv.id&&(M!==m||ka0!==KA))return;const g=m.goc>p?m.goc:0,tc=tcCo(m),c=cv.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,1080,1350);c.shadowColor='transparent';c.globalAlpha=1;c.textBaseline='alphabetic';
- const L=batDauGhi(c);c._day=1000;try{KIEU[G.ka].ve(c,{hinh:HTU&&!(HSUA[m.id]&&HSUA[m.id].tay),ten:tenGon(m),p,g,pc:g?Math.floor((g-p)/g*100+1e-9):0,hs:hsCo(m,p),qua:quaCo(m,p).slice(0,2),tc,ngay:tc&&cv.id?+$('#tcngay').value.replace(/\D/g,'')||0:0,km:kmCua(m,p),sp,td:G.td,cau:suatIt(m,p)?CAUSUAT:G.cau})}finally{hetGhi(c)}ghepHinh(cv,m.id,L,[G.ka==='dem'?170:196,c._day-6],m,G)}
+ const L=batDauGhi(c);c._day=1000;try{KIEU[G.ka].ve(c,{hinh:HTU&&!(HSUA[m.id]&&HSUA[m.id].tay),ten:tenGon(m),p,g,pc:g?Math.floor((g-p)/g*100+1e-9):0,hs:hsCo(m,p),qua:quaVe(m,p),tc,ngay:tc&&cv.id?+$('#tcngay').value.replace(/\D/g,'')||0:0,km:kmCua(m,p),sp,td:G.td,cau:suatIt(m,p)?CAUSUAT:G.cau})}finally{hetGhi(c)}ghepHinh(cv,m.id,L,[G.ka==='dem'?170:196,c._day-6],m,G)}
 /* MAU-KET-THUC */
 /* HINH-BAT-DAU ---- Hình trang trí vector (Hùng yêu cầu 29/12/2026). Mỗi hình vẽ trong ô -100..100, tâm 0,0; m: màu nét theo mẫu ảnh ---- */
 const P2=(c,d,f,s,w=5)=>{const p=new Path2D(d);if(f){c.fillStyle=f;c.fill(p)}if(s){c.strokeStyle=s;c.lineWidth=w;c.lineJoin='round';c.lineCap='round';c.stroke(p)}},
@@ -821,7 +844,7 @@ async function veAnh(m,p,ka0=KA,cv=$('#cv')){
  const apple=laApple(m),src=apple?'':await layAnh(m.a);let im=null;
  if(src){im=new Image;im.src=src;try{await im.decode()}catch(e){im=null}}
  if(cv.id&&(M!==m||ka0!==KA))return;
- const K=KIEU[ka],g=m.goc>p?m.goc:0,pc=g?Math.floor((g-p)/g*100):0,theGiam=K.the&&pc>=5,hs=hsCo(m,p),qua=quaCo(m,p).slice(0,2),dac=hs||qua.length,tc=tcCo(m),ngay=tc&&cv.id?+$('#tcngay').value.replace(/\D/g,'')||0:0,km=kmCua(m,p);TCY=tc?-170:0;
+ const K=KIEU[ka],g=m.goc>p?m.goc:0,pc=g?Math.floor((g-p)/g*100):0,theGiam=K.the&&pc>=5,hs=hsCo(m,p),qua=quaVe(m,p),dac=hs||qua.length,tc=tcCo(m),ngay=tc&&cv.id?+$('#tcngay').value.replace(/\D/g,'')||0:0,km=kmCua(m,p);TCY=tc?-170:0;
  const day_=836-(hs?48:0);let b=day_-14,yT=0,yQ=0,yK=0;
  if(dac){if(tc){yT=day_-120;b=yT-46}if(qua.length){yQ=b-(qua.length*42+12);b=yQ-8}if(km){yK=b-62;b=yK-6}TCY=b-846}
  dauAnh(c,K,G.td,tron);
@@ -845,9 +868,9 @@ async function veAnh(m,p,ka0=KA,cv=$('#cv')){
 }
 async function mo(id){
  M=D.mon.find(m=>m.id===id);const m=M,w=m.of[m.nhat];$('#hten').textContent=m.n;$('#gia').value=m.p.toLocaleString('vi-VN');
- $('#hng').textContent=`Chỉ mình bạn thấy: giá theo ${TEN[m.nhat]} (${w.n})${w.ch&&w.ch[0]?', còn ở '+w.ch[0]:''}.${m.minh?` Giá web của mình ${tien(m.of[m.minh].p)}${m.chenh?', cần duyệt giảm '+tien(m.chenh):''}.`:` HÀNG ĐẶT TRƯỚC: siêu thị hiện chưa có sẵn. Kiểm tra và báo khách ngày có hàng trước khi nhận cọc (ảnh và bài không ghi điều này).${m.doi?` ${TEN[m.doi]} đang còn hàng nhưng giá ${tien(m.of[m.doi].p)}, cao hơn giá mình.`:''}`}`+(k=>k?` GIÁ ONLINE: ${k.ten}${kmChu(k)?', '+kmChu(k):''}${k.pt>m.p?`. Mua tại shop là ${tien(k.pt)}`:''}.`:'')(kmCua(m,m.p))+(MINH.includes(m.nhat)&&giamSan(m)?` ${m.of[m.nhat].gt?'Web chưa trừ, tool đã trừ '+tien(m.of[m.nhat].gt)+' vào giá':'Giá web đã trừ sẵn khoản giảm'}. ${giamSan(m)[1]}. Khách chọn phiếu hoặc quà thì không được giảm khoản này.`:'')+(m.hs?` GIÁ ÁP DỤNG HSSV: đã trừ ${tien(m.hs)} cho giáo viên, học sinh, sinh viên. Khách khác mua ${tien(m.p+m.hs)}.`:'')+(MINH.includes(m.nhat)&&(m.of[m.nhat].qt||[]).some(x=>!daTru(x))?` Quà trên web: ${m.of[m.nhat].qt.filter(x=>!daTru(x)).map(x=>x[1]).join('; ')}.`:'')+(m.nghi?' Giá thấp bất thường, mở trang gốc xem lại trước khi đăng.':'');
+ $('#hng').textContent=`Chỉ mình bạn thấy: giá theo ${TEN[m.nhat]} (${w.n})${w.ch&&w.ch[0]?', còn ở '+w.ch[0]:''}.${m.minh?` Giá web của mình ${tien(m.of[m.minh].p)}${m.chenh?', cần duyệt giảm '+tien(m.chenh):''}.`:` HÀNG ĐẶT TRƯỚC: siêu thị hiện chưa có sẵn. Kiểm tra và báo khách ngày có hàng trước khi nhận cọc (ảnh và bài không ghi điều này).${m.doi?` ${TEN[m.doi]} đang còn hàng nhưng giá ${tien(m.of[m.doi].p)}, cao hơn giá mình.`:''}`}`+(k=>k?` GIÁ ONLINE: ${k.ten}${kmChu(k)?', '+kmChu(k):''}${k.pt>m.p?`. Mua tại shop là ${tien(k.pt)}`:''}.`:'')(kmCua(m,m.p))+(MINH.includes(m.nhat)&&giamSan(m)?` ${m.of[m.nhat].gt?'Web chưa trừ, tool đã trừ '+tien(m.of[m.nhat].gt)+' vào giá':'Giá web đã trừ sẵn khoản giảm'}. ${giamSan(m)[1]}. Khách chọn phiếu hoặc quà thì không được giảm khoản này.`:'')+(m.hs?` GIÁ ÁP DỤNG HSSV: đã trừ ${tien(m.hs)} cho giáo viên, học sinh, sinh viên. Khách khác mua ${tien(m.p+m.hs)}.`:'')+(MINH.includes(m.nhat)&&(m.of[m.nhat].qt||[]).some(x=>!daTru(x))?` Quà trên web: ${m.of[m.nhat].qt.filter(x=>!daTru(x)).map(x=>x[1]).join('; ')}.`:'')+(PMM[m.id]||[]).map(([g,n])=>` MÃ GIẢM ${g.ma} (${TEN[n]}): ${chuMuc(g)}, ${KQT[kqMa(g)].toLowerCase()}. Giá trên ảnh chưa trừ mã.`).join('')+(m.nghi?' Giá thấp bất thường, mở trang gốc xem lại trước khi đăng.':'');
  const ap=laApple(m);$('#happle').textContent=ap?'Món Apple: đăng ảnh gốc làm ảnh 1, ảnh giá này làm ảnh 2 (không ghép chữ lên ảnh Apple).':m.a?'':'Chưa có ảnh đúng món nên ảnh giá chỉ có tên và giá.';
- $('#taigoc').hidden=!m.a;$('#tcngay').value='';tcNut();quaNut();$('#ok').textContent='';$('#bai').value=viet(m,m.p);$('#hop').showModal();await veAnh(m,m.p);
+ $('#taigoc').hidden=!m.a;$('#tcngay').value='';tcNut();quaNut();pmNut();$('#ok').textContent='';$('#bai').value=viet(m,m.p);$('#hop').showModal();await veAnh(m,m.p);
 }
 $('#gia').onchange=()=>{const p=giaBai();if(!p)return;$('#gia').value=p.toLocaleString('vi-VN');$('#bai').value=viet(M,p);veAnh(M,p)};
 const coTC=m=>MINH.some(n=>m.of[n]&&m.of[n].tc);
@@ -857,6 +880,8 @@ $('#tcbat').onclick=()=>{const p=giaBai()||M.p,cu=$('#bai').value===viet(M,p);tc
 function quaNut(){const c=M&&MINH.includes(M.nhat)&&(M.of[M.nhat].qt||[]).some(x=>!daTru(x));$('#quabat').setAttribute('aria-pressed',QUA);$('#quabat').disabled=!c;$('#quaghi').textContent=c?'':M&&MINH.some(n=>M.of[n]&&M.of[n].qt)?'Đang lấy giá đối thủ nên không ghi quà của mình':'Web không có quà từ 100.000đ cho món này'}
 const quaDoi=()=>{QUA=!QUA;try{localStorage.setItem('gia5nha-qua',QUA?'1':'0')}catch(e){}};
 $('#quabat').onclick=()=>{const p=giaBai()||M.p,cu=$('#bai').value===viet(M,p);quaDoi();quaNut();if(cu)$('#bai').value=viet(M,p);veAnh(M,p)};
+const pmNut=()=>{$('#pmbat').setAttribute('aria-pressed',PMB);$('#pmbat').parentNode.hidden=!(M&&giamThem(M,giaBai()||M.p))};
+$('#pmbat').onclick=()=>{const p=giaBai()||M.p,cu=$('#bai').value===viet(M,p);PMB=!PMB;try{localStorage.setItem('gia5nha-magiam',PMB?'1':'0')}catch(e){}pmNut();if(cu)$('#bai').value=viet(M,p);veAnh(M,p)};
 $('#tcngay').onchange=()=>veAnh(M,giaBai()||M.p);
 let KCU=!!(KIEU[KA]&&!KIEU[KA].ve);
 const nutKieu=()=>`<button data-k="tu" aria-pressed="${KA==='tu'}">Tự chọn</button>`+Object.entries(KIEU).filter(([,v])=>v.ve||KCU).map(([k,v])=>`<button data-k="${k}" aria-pressed="${k===KA}">${v.ten}</button>`).join('')+`<button data-kcu="1">${KCU?'Ẩn kiểu cũ':'Thêm kiểu cũ'}</button>`,veKieu=()=>$('#kieu').innerHTML=nutKieu(),doiKieu=k=>{KA=k;try{localStorage.setItem('gia5nha-kieu2',k)}catch(x){}$('#kieuz').value=k;veKieu()};veKieu();
@@ -925,7 +950,7 @@ function veBang(L,ten,ka0,cv){const G=giai(ka0,L.map(m=>[m,apGia(m)])),ka=G.ka,d
  chanDS(c,K,L.some(m=>suatIt(m,apGia(m)))?'Có món Flash sale suất giới hạn, liên hệ ngay để check suất!':G.cau,tron);ghepHinh(cv,'ap'+(L[0]?L[0].id:''),L_,[14,232],null,G,1);
 }
 function vietBang(L,k,ten=NHOM[k][1]){const d=giai(KA,L.map(m=>[m,apGia(m)])).bai;
- return [...(d?[d]:[]),`📱 BẢNG GIÁ ${ten} NGÀY ${ngayVN()}`,'',...L.map(m=>{const p=apGia(m),gg=Math.floor(pct(p,m.goc)*100+1e-9);return `▪️ ${tenGon(m)}: ${tien(p)}${gg>=1?` (niêm yết ${tien(m.goc)}, giảm ${gg}%)`:''}${(k=>k?` ${k.fs?'⚡':'🌐'} ${k.ten.charAt(0)+k.ten.slice(1).toLowerCase()}${k.suat?', '+k.suat.toLowerCase():''}${k.gio?`, đến ${k.gio} ngày ${k.ngay}`:''}`:'')(kmCua(m,p))}${suatIt(m,p)?'. ⏳ '+CAUSUAT:''}${hsCo(m,p)?` (${APHS}) 🎓 Khách khác ${tien(p+m.hs)}`:''}${quaCo(m,p).length?` 🎁 ${chuQua(quaCo(m,p)[0][0])}`:''}`}),...(L.some(m=>kmCua(m,apGia(m)))?['','🛒 Món có ghi ⚡, 🌐 áp dụng giá khi đặt online. Nhắn siêu thị để được hỗ trợ đặt.']:[]),'',
+ return [...(d?[d]:[]),`📱 BẢNG GIÁ ${ten} NGÀY ${ngayVN()}`,'',...L.map(m=>{const p=apGia(m),gg=Math.floor(pct(p,m.goc)*100+1e-9);return `▪️ ${tenGon(m)}: ${tien(p)}${gg>=1?` (niêm yết ${tien(m.goc)}, giảm ${gg}%)`:''}${(k=>k?` ${k.fs?'⚡':'🌐'} ${k.ten.charAt(0)+k.ten.slice(1).toLowerCase()}${k.suat?', '+k.suat.toLowerCase():''}${k.gio?`, đến ${k.gio} ngày ${k.ngay}`:''}`:'')(kmCua(m,p))}${suatIt(m,p)?'. ⏳ '+CAUSUAT:''}${hsCo(m,p)?` (${APHS}) 🎓 Khách khác ${tien(p+m.hs)}`:''}${quaCo(m,p).length?` 🎁 ${chuQua(quaCo(m,p)[0][0])}`:''}${chuGT(m,p)?` 📞 ${chuGT(m,p)}`:''}`}),...(L.some(m=>kmCua(m,apGia(m)))?['','🛒 Món có ghi ⚡, 🌐 áp dụng giá khi đặt online. Nhắn siêu thị để được hỗ trợ đặt.']:[]),'',
  '✅ Hàng chính hãng, giá đẹp chốt liền tay!','👉 Nhắn tin hoặc gọi ngay để siêu thị tư vấn và chốt đơn cho bạn.',...(L.length&&L.every(tcCo)?tcBai(L[0]):['💳 Có hỗ trợ trả chậm, thu cũ đổi mới. Siêu thị tư vấn cụ thể từng món.']),`⏰ Giá ngày ${ngayVN()}, có thể đổi theo ngày, số lượng có hạn.`,'',DIACHI].join('\n')}
 const apTrang=()=>chia(apCon()[0][3].filter(apCo));
 function apAnh(){const T=apTrang();AP.tr=Math.max(0,Math.min(AP.tr,T.length-1));const tc=apCon()[0][2];veBang(T[AP.tr]||[],tc,KA,$('#cvap'));$('#aptrang').textContent=T.length?`Trang ${AP.tr+1}/${T.length}`:'Chưa chọn món';
@@ -988,7 +1013,7 @@ $('#chbo').onclick=()=>{CHON=[];DS.gia={};luuChon()};
 const chiaN=(L,t)=>{const n=Math.ceil(L.length/t),R=[];for(let i=0,d=0;i<n;i++){const k=Math.ceil((L.length-d)/(n-i));R.push(L.slice(d,d+k));d+=k}return R},dsTrang=()=>chiaN(monChon(),{ds:10,l6:6,l4:4}[DS.m]);
 function dsTen(){const h=S.hg&&S.hg!=='khac'?' '+HANGCO[S.hg].toUpperCase():'',n=S.nhh?' '+S.nhh.toUpperCase():S.loai?' '+LOAI[S.loai].toUpperCase():'';return (n||h?(n+h).trim():'TOP '+monChon().length+' MÓN')+' GIÁ TỐT'}
 // ghi chú một dòng: HS-SV trước, rồi Flash sale, rồi quà
-const dsGhi=(m,p)=>{const k=kmCua(m,p),q=quaCo(m,p)[0];return [hsCo(m,p)&&`${APHS}, khách khác ${tien(p+m.hs)}`,k&&k.ten.charAt(0)+k.ten.slice(1).toLowerCase()+(k.suat?' '+k.suat.toLowerCase():''),!hsCo(m,p)&&q&&quaAnh(q[0])].filter(Boolean)};
+const dsGhi=(m,p)=>{const k=kmCua(m,p),q=quaCo(m,p)[0];return [hsCo(m,p)&&`${APHS}, khách khác ${tien(p+m.hs)}`,k&&k.ten.charAt(0)+k.ten.slice(1).toLowerCase()+(k.suat?' '+k.suat.toLowerCase():''),chuGT(m,p),!hsCo(m,p)&&!chuGT(m,p)&&q&&quaAnh(q[0])].filter(Boolean)};
 async function dsAnh(m){if(laApple(m))return null;const u=await layAnh(m.a);if(!u)return null;const i=new Image;i.src=u;try{await i.decode();return i}catch(e){return null}}
 let dsLan=0;
 async function veDS(L,ten,ka0,cv,luoi){const lan=++dsLan,A=await Promise.all(L.map(dsAnh));if(cv.id&&lan!==dsLan)return;
@@ -1073,7 +1098,7 @@ function ganBang(cv,veLai){const kh=document.createElement('div');kh.className='
    await napRieng(h);HRIENG.push(h);let loi='';try{localStorage.setItem('gia5nha-hinh',JSON.stringify(HRIENG))}catch(z){loi=' Bộ nhớ trình duyệt đầy nên hình này mất khi tải lại trang, bỏ bớt hình cũ.'}nh='minh';bang();luoi.querySelector(`[data-k=${id}]`).click();noi.textContent+=loi}catch(z){noi.textContent='Không đọc được hình này, thử file PNG hoặc JPG khác.'}finally{URL.revokeObjectURL(u)}};
  b.ontoggle=()=>{if(b.open)bang()};khung()}
 ganBang($('#cv'),()=>veAnh(M,giaBai()||M.p));ganBang($('#cvds'),()=>dsVe());ganBang($('#cvap'),()=>apAnh());
-ve();
+ve();napKQ();
 /* ---- Agent soi giá mỗi sáng (Hùng chốt 29/12/2026): tổng 20 ảnh một ngày, một thư mục chung ----
    iPhone: bảng giá hằng ngày. iPad, MacBook, Apple Watch, AirPods: thứ Hai và thứ Sáu. Samsung: thứ Ba và thứ Sáu.
    Còn lại chia lần lượt cho các nhóm theo dõi, mỗi lượt một món, đổi hãng. Món đã làm ảnh trong 7 ngày mà giá không đổi thì bỏ qua.
@@ -1097,7 +1122,7 @@ async function soiGia(ma){const gui=async(d,b)=>{const r=await fetch(`/${d}&ma=$
   // máy GitHub không có phông Segoe UI: dùng Noto Sans đã tải sẵn
   if(new URLSearchParams(location.search).get('phong'))await Promise.all([['','normal'],['-nghieng','italic']].map(async([t,style])=>document.fonts.add(await new FontFace('Segoe UI',`url(/phong/noto${t}.ttf)`,{weight:'100 900',style}).load())));
   await document.fonts.ready;const v=cvMoi(),BC=[],bai=[],LOIA=[],mon={};let n=0;
-  const dong=m=>`${m.n} | ${tien(m.p)} | giảm ${Math.floor(pct(m.p,m.goc)*100+1e-9)}% | theo ${TEN[m.nhat]}${m.hs?' (HS-SV)':''}${m.chenh>0?` | giá web mình ${tien(m.of[m.minh].p)}, cần duyệt giảm ${tien(m.chenh)}`:''}${m.tt==='dat'?' | MÌNH HẾT Ở ĐÀ NẴNG, hỏi ngày có hàng trước khi nhận cọc':''}${m.canVT?` | Viettel ghi ${tien(m.of.vt.p)}, chưa biết còn hàng`:''}`;
+  const dong=m=>`${m.n} | ${tien(m.p)} | giảm ${Math.floor(pct(m.p,m.goc)*100+1e-9)}% | theo ${TEN[m.nhat]}${m.hs?' (HS-SV)':''}${m.chenh>0?` | giá web mình ${tien(m.of[m.minh].p)}, cần duyệt giảm ${tien(m.chenh)}`:''}${m.tt==='dat'?' | MÌNH HẾT Ở ĐÀ NẴNG, hỏi ngày có hàng trước khi nhận cọc':''}${m.canVT?` | Viettel ghi ${tien(m.of.vt.p)}, chưa biết còn hàng`:''}${(PMM[m.id]||[]).map(([g])=>` | mã ${g.ma} ${chuMuc(g)}, nhân viên check tại quầy`).join('')}`;
   // món nào không tải được ảnh đúng của nó thì bỏ, chọn món khác
   let R=[];for(let i=0;i<6;i++){R=soiChon(new Date(NGAY+'T00:00:00Z').getUTCDay(),truoc);const co=await Promise.all(R.map(x=>!x.m||layAnh(x.m.a))),hong=R.filter((x,i)=>!co[i]);if(!hong.length)break;hong.forEach(x=>{truoc[x.m.id]=x.m.p;LOIA.push('Không tải được ảnh '+x.m.n)});R=R.filter(x=>!hong.includes(x))}
   for(const x of R){const f=`${NGAY} SoiGia ${so2(n+1)} - ${x.m?slug(tenGon(x.m)):'bang-gia-'+slug(NHOM[x.k][0])}.jpg`;
