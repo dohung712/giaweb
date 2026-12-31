@@ -413,6 +413,10 @@ body.mob .locr{margin-top:8px}
 .tdg .old{text-decoration:none;font-size:14px}
 .tdb .qk .chip .n{margin-left:5px}.tdh2{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;margin:0 0 8px}.tdh2 h2{margin:0!important}
 @media(max-width:700px){.tdn button{padding:9px 4px;font-size:13px;line-height:1.35}.tdn button .ic{display:none}.tdn button .upc,.tdn button .dnc{display:block;margin:0;font-size:12.5px}}
+.tdk{font-size:12.5px;color:var(--mut);margin-top:3px;line-height:1.4}.sotxt{margin:4px 0 0;font-size:13px;line-height:1.5}
+.sochon{margin:0 0 12px;align-items:center}@media(max-width:700px){.sochon{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.sochon>*{flex:none}}.sochon .chip,.sonh button,.sokp button{font-family:inherit}
+.sonh{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:8px;margin:0 0 14px}.sonh button{background:var(--sf);border:1px solid var(--line);border-radius:10px;padding:10px 12px;text-align:left;color:var(--ink);cursor:pointer;font-size:13px;display:flex;flex-direction:column;gap:3px}.sonh button b{font-size:14px}.sonh button span{color:var(--mut)}.sonh em{font-style:normal;margin-right:8px}.sonh small{color:#92400E;font-size:12px}.sonh button.on{border-color:var(--pri);background:var(--pris)}.sonh button:disabled{opacity:.6;cursor:default}
+#cmpct{scroll-margin-top:72px}.sokp button{text-align:left;cursor:pointer;color:var(--ink);display:flex;flex-direction:column;justify-content:flex-start}@media(max-width:700px){.sonh{grid-template-columns:1fr 1fr}}.sokp button span{display:block}.sokp button:hover{border-color:var(--pri)}@media(min-width:1000px){.kpis.sokp{grid-template-columns:repeat(5,minmax(0,1fr))}}
 /* ===== v51: Video giá ===== */
 .vdl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr));gap:12px}.vdc{display:grid;grid-template-columns:200px minmax(0,1fr);gap:16px;margin:0;align-items:start}.vdc video{width:100%;aspect-ratio:9/16;background:#111;border-radius:10px}
 .vdc h3{font-size:16px;line-height:1.35;margin:4px 0}.vdc p{margin:4px 0}.vdg b{font-size:21px;color:#C8000F}.vdg s{color:var(--mut)}.vdc .btn{display:block;width:100%;margin:8px 0 0}.vdc .note{margin:8px 0}.vdc pre{white-space:pre-wrap;font-family:inherit;font-size:13px}
@@ -699,16 +703,34 @@ function collapseColors(list,them){
   return out.map(a=>a.length<2?a[0]:{...(a.find(x=>WL.keys[x.code])||a.find(x=>regOf(x.code)>0)||a[0]),nColor:a.length,colorList:a.map(x=>colorSplit(x.name).color)});
 }
 const gopMau=(L,them)=>S.oneColor===false?L:collapseColors(L,them),cur=()=>gopMau(curAll());
-function sharedNg(){if(!S.cmp)return[];const a=new Set(S.snaps.filter(s=>s.date===S.day).map(s=>s.ng));return S.ng.filter(g=>a.has(g)&&S.snaps.some(s=>s.date===S.cmp&&s.ng===g))}
-function compare(){
-  if(!S.cmp||!S.day||S.cmp===S.day)return null;
-  const g=sharedNg(),A=prods(S.cmp,g),B=prods(S.day,g),mA=new Map(A.map(p=>[p.code,p])),mB=new Map(B.map(p=>[p.code,p])),rows=[];
-  for(const b of B){const a=mA.get(b.code);
-    if(!a)rows.push({...b,st:'moi',prev:null,d:0,dp:0,pk2:false});
-    else{const d=b.sale-a.sale;rows.push({...b,prev:a.sale,prevList:a.list,d,dp:a.sale?d/a.sale:0,st:d<0?'giam':d>0?'tang':'same',pk2:a.pk!==b.pk})}}
-  for(const a of A)if(!mB.has(a.code))rows.push({...a,prev:a.sale,d:0,dp:0,st:'mat',pk2:false});
-  return{rows:rows.filter(qf),ng:g,skipped:S.ng.filter(x=>!g.includes(x))};
+/* v60: so hai ngày giá gần nhất của TỪNG ngành (file thật, không tính giá mượn). S.cmpTay = người dùng tự chọn ngày.
+   all: gồm cả ngành chưa có file của ngày đang xem, ví dụ Laptop 30/12 so 28/12 khi các ngành khác đã có 31/12 */
+function soCap(all,tay=S.cmpTay&&!!S.cmp){
+  const o=[],by={};for(const s of S.snaps)if(!s.cf&&S.ng.includes(s.ng)&&s.date<=S.day)(by[s.ng]=by[s.ng]||[]).push(s);
+  for(const g of S.ng){const L=(by[g]||[]).sort((a,b)=>a.date<b.date?1:-1),n=L[0];if(!n||!all&&n.date!==S.day)continue;const C=L.filter(s=>s.date<n.date);
+    const p=tay?C.find(s=>all?s.date<=S.cmp:s.date===S.cmp):C.find(s=>s.items.length>n.items.length*.5)||C[0];o.push({ng:g,n:n.date,o:p?p.date:''})}
+  return o;
 }
+function soDong(cap){
+  const rows=[];
+  for(const c of cap){if(!c.o)continue;const A=prods(c.o,[c.ng]),B=prods(c.n,[c.ng]),mA=new Map(A.map(p=>[p.code,p])),mB=new Set(B.map(p=>p.code)),x={prevDate:c.o,curDate:c.n};
+    for(const b of B){const a=mA.get(b.code),net=erpNet(b);
+      if(!a)rows.push({...b,...x,st:'moi',prev:null,d:0,dp:0,pk2:false,net,prevNet:null,dn:0});
+      else{const d=b.sale-a.sale,pn=erpNet(a);rows.push({...b,...x,prev:a.sale,prevList:a.list,d,dp:a.sale?d/a.sale:0,st:d<0?'giam':d>0?'tang':'same',pk2:a.pk!==b.pk&&kmKhac(a.pr,b.pr),prevPr:a.pr,net,prevNet:pn,dn:net-pn})}}
+    for(const a of A)if(!mB.has(a.code))rows.push({...a,...x,prev:a.sale,d:0,dp:0,st:'mat',pk2:false,net:null,prevNet:erpNet(a),dn:0})}
+  return rows;
+}
+function compare(all){
+  if(!S.cmp||!S.day||S.cmp===S.day)return null;
+  const cap=soCap(all),g=cap.filter(c=>c.o).map(c=>c.ng);return{rows:soDong(cap).filter(qf),cap,ng:g,skipped:S.ng.filter(x=>!g.includes(x))};
+}
+/* Khuyến mãi bỏ đi, thêm vào giữa hai ngày */
+const kmN=t=>norm(t).replace(/\s+/g,' '),kmKhac=(a,b)=>{const A=new Set(a.map(x=>kmN(x.text))),B=new Set(b.map(x=>kmN(x.text)));return A.size!==B.size||[...A].some(x=>!B.has(x))};
+const kmDoi=r=>{const k=kmN,a=(r.prevPr||[]).map(x=>x.text),b=(r.pr||[]).map(x=>x.text),A=new Set(a.map(k)),B=new Set(b.map(k));return{bo:a.filter(t=>!B.has(k(t))),them:b.filter(t=>!A.has(k(t)))}};
+/* "31.12 so 30.12: Điện thoại, Tivi · 30.12 so 28.12: Laptop" */
+const capTxt=cap=>{const m=new Map();for(const c of cap)if(c.o){const k=dm(c.n)+' so '+dm(c.o);if(!m.has(k))m.set(k,[]);m.get(k).push(ngName(c.ng))}return[...m].map(([k,L])=>`<b>${k}</b>: ${esc(L.join(', '))}`).join(' · ')};
+/* Ngày so sánh mặc định: ngày gần nhất trước ngày đang xem có chung ngành */
+function cmpTuChon(){S.cmpTay=false;const f=s=>!s.cf&&S.ng.includes(s.ng),co=new Set(S.snaps.filter(s=>f(s)&&s.date===S.day).map(s=>s.ng));S.cmp=days().filter(d=>d<S.day).reverse().find(d=>S.snaps.some(s=>s.date===d&&f(s)&&co.has(s.ng)))||null}
 
 /* ========== Bảng dùng chung ========== */
 const COLS={
@@ -729,6 +751,9 @@ const COLS={
  km:{k:'pk',l:'Khuyến mãi',r:p=>`<div class="kmc">`+p.pr.filter(x=>['pmh','qua','tang','hssv','giamdk'].includes(x.kind)).map(x=>`<div class="cd">• ${esc(x.text)}</div>`).join('')+`</div>`,x:p=>p.pr.map(x=>x.text).join(' | '),t:'s',w:60,nosort:1}
 };
 const CMPC={
+ net:{k:'net',l:'Giá cuối',n:1,r:p=>p.net==null?'<span class="muc">–</span>':p.net===p.sale&&(p.prevNet==null||p.dn===p.d)?'<span class="muc">như giá bán</span>':`<b>${fmt(p.net)}</b>${p.dn?`<div class="cd ${p.dn<0?'dnc':'upc'}">${p.dn<0?'▼ ':'▲ '}${fmt(Math.abs(p.dn))}</div>`:''}`,x:p=>p.net,t:'n',w:14},
+ kmd:{k:'kmd',l:'Khuyến mãi đổi gì',r:p=>{if(!p.pk2)return'<span class="muc">–</span>';const k=kmDoi(p);return`<div class="kmc">${k.bo.map(t=>`<div class="cd"><b class="upc">Bỏ:</b> ${esc(t)}</div>`).join('')}${k.them.map(t=>`<div class="cd"><b class="dnc">Thêm:</b> ${esc(t)}</div>`).join('')||(k.bo.length?'':'<span class="muc">Chỉ đổi cách ghi</span>')}</div>`},x:p=>{const k=kmDoi(p);return[...k.bo.map(t=>'Bỏ: '+t),...k.them.map(t=>'Thêm: '+t)].join(' | ')},t:'s',w:50,nosort:1},
+ ngs:{k:'curDate',l:'Ngày so',r:p=>`<span class="muc" style="white-space:nowrap">${dm(p.prevDate)} → ${dm(p.curDate)}</span>`,x:p=>p.prevDate+' → '+p.curDate,t:'s',w:22},
  prev:{k:'prev',l:'Giá trước',n:1,r:p=>p.prev==null?'–':fmt(p.prev),x:p=>p.prev,t:'n',w:14},
  sale:{k:'sale',l:'Giá hiện tại',n:1,r:p=>p.st==='mat'?'<span class="muc">ngưng</span>':`<span class="pr">${fmt(p.sale)}</span>`,x:p=>p.st==='mat'?null:p.sale,t:'n',w:14},
  d:{k:'d',l:'Chênh lệch',n:1,r:p=>p.st==='giam'?`<span class="dnc">▼ ${fmt(-p.d)}</span>`:p.st==='tang'?`<span class="upc">▲ ${fmt(p.d)}</span>`:'<span class="muc">–</span>',x:p=>p.d,t:'n',w:14},
@@ -848,7 +873,7 @@ function renderSide(){
   ${ST.ready?`<p class="mut-s">📦 Tồn kho <b>${dmy(ST.date)}</b> · ${ST.khos.length} kho · ${fmt(ST.prods.length)} SP</p><p class="mut-s"><label style="cursor:pointer"><input type="checkbox" data-a="namest" ${S.nameSt?'checked':''}> Hiện tên đầy đủ theo file tồn kho</label></p>`:''}`,S.snaps.length?S.snaps.length+' file':'');
   if(ds.length){
     h+=acc('view','Xem & so sánh',`<div class="two"><div><label class="f">Ngày xem</label><select data-s="day">${ds.slice().reverse().map(d=>`<option value="${d}" ${d===S.day?'selected':''}>${dmy(d)} · ${by[d].map(s=>s.ng).join(',')}</option>`).join('')}</select></div>
-    <div><label class="f">So sánh với</label><select data-s="cmp"><option value="">— Không —</option>${ds.filter(d=>d!==S.day).reverse().map(d=>`<option value="${d}" ${d===S.cmp?'selected':''}>${dmy(d)} · ${by[d].map(s=>s.ng).join(',')}</option>`).join('')}</select></div></div>
+    <div><label class="f">So sánh với</label><select data-s="cmp"><option value="auto" ${S.cmpTay?'':'selected'}>Lần trước (tự chọn)</option><option value="" ${S.cmpTay&&!S.cmp?'selected':''}>— Không —</option>${ds.filter(d=>d<S.day).reverse().map(d=>`<option value="${d}" ${S.cmpTay&&d===S.cmp?'selected':''}>${dmy(d)} · ${by[d].map(s=>s.ng).join(',')}</option>`).join('')}</select></div></div>
     <label class="f">Ngành hàng</label><div class="chips">${ngs.map(g=>`<span class="chip ${S.ng.includes(g)?'on':''}" data-a="ng" data-k="${g}">${esc(ngName(g))}</span>`).join('')}</div>
     <p class="mut-s"><label style="cursor:pointer"><input type="checkbox" data-a="onecolor" ${S.oneColor===false?'':'checked'}> Gộp các màu cùng model</label></p>`,(S.day?dm(S.day):'')+(S.cmp?' ⇄ '+dm(S.cmp):''));
     h+=acc('loaded','Đã nạp',`<div class="snaps">${S.snaps.slice().sort((a,b)=>b.date.localeCompare(a.date)||a.ng.localeCompare(b.ng)).map(s=>`<div class="snap"><span>${dmy(s.date)} · <b>${esc(ngName(s.ng))}</b> <span class="muc">${s.items.length} dòng</span></span><button class="x" title="Xóa" data-a="del" data-k="${esc(s.id)}">×</button></div>`).join('')}</div>
@@ -861,7 +886,7 @@ function renderSide(){
 }
 function empty(t,s){return`<div class="card empty"><h2>${t}</h2><p>${s||''}</p></div>`}
 function head(t,sub){return`<div class="hd"><div><h1>${t}</h1><p>${sub}</p></div></div>`}
-function ctxLine(){return`Ngày <b>${dmy(S.day)}</b> · ${S.ng.map(ngName).join(', ')}${S.cmp?` · so với <b>${dmy(S.cmp)}</b>`:''}`}
+function ctxLine(){return`Ngày <b>${dmy(S.day)}</b> · ${S.ng.map(ngName).join(', ')}${S.cmp?S.cmpTay?` · so với <b>${dmy(S.cmp)}</b>`:' · so với <b>lần cập nhật trước</b>':''}`}
 function renderMain(){
   EXP={};
   const m=$('#main');
@@ -2102,29 +2127,27 @@ function vProducts(){
 
 /* ========== Tab: So sánh ========== */
 function vCompare(){
-  const C=compare();if(!C)return empty('Chọn ngày để so sánh','Ở cột trái, mục "So sánh với ngày".');
-  const R=C.rows,cnt=k=>R.filter(r=>r.st===k).length,N=S.topN;
+  const C=compare(true),chNgay=`<div class="chips no-print sochon"><span class="muc">So với</span><button class="chip ${S.cmpTay?'':'on'}" data-a="cmpd" data-k="auto">Hai ngày gần nhất</button>${[...new Set(S.snaps.filter(s=>!s.cf).map(s=>s.date))].filter(d=>d<S.day).sort().reverse().slice(0,6).map(d=>`<button class="chip ${S.cmpTay&&d===S.cmp?'on':''}" data-a="cmpd" data-k="${d}">Ngày ${dm(d)}</button>`).join('')}</div>`;if(!C)return head('So sánh giá',ctxLine())+chNgay+empty('Chưa có ngày để so','Cần giá của ít nhất hai ngày. Chọn lại ngày ở trên hoặc nạp thêm file giá.');
+  const RA=gopMau(C.rows,r=>[r.prev,r.st,r.prevNet,r.net,r.prevList].join('|')),R=S.cn?RA.filter(r=>r.ng===S.cn):RA,cnt=k=>R.filter(r=>r.st===k).length,N=S.topN;
   const sortv=r=>S.cmpMetric==='amt'?Math.abs(r.d):Math.abs(r.dp);
   const dn=R.filter(r=>r.st==='giam').sort((a,b)=>sortv(b)-sortv(a)),up=R.filter(r=>r.st==='tang').sort((a,b)=>sortv(b)-sortv(a));const dnL=lim(dn,N),upL=lim(up,N);
-  const sumd=R.filter(r=>r.st==='giam').reduce((a,r)=>a+r.d,0);
   let h=head('So sánh giá',ctxLine());
-  if(C.skipped.length)h+=`<div class="note">Chỉ so sánh ngành có dữ liệu ở cả 2 ngày. Bỏ qua: <b>${C.skipped.map(ngName).join(', ')}</b> (ngày ${dmy(S.cmp)} chưa nạp).</div>`;
+  h+=chNgay+`<div class="sonh">${C.cap.map(c=>{const L=RA.filter(r=>r.ng===c.ng),n=k=>L.filter(r=>r.st===k).length,on=S.cn===c.ng;return`<button class="${on?'on':''}" aria-pressed="${on}" data-a="cmpng" data-k="${c.ng}" ${c.o?'':'disabled'}><b>${esc(ngName(c.ng))}</b><span>${c.o?dm(c.o)+' → '+dm(c.n):'Chưa có ngày trước'}</span><span>${c.o?(n('giam')||n('tang')?`${n('giam')?`<em class="dnc">▼ ${fmt(n('giam'))}</em>`:''}${n('tang')?`<em class="upc">▲ ${fmt(n('tang'))}</em>`:''}`:'Không đổi'):''}</span>${c.n<S.day?`<small>Chưa có giá ${dm(S.day)}</small>`:''}</button>`}).join('')}</div>`;
   if(!C.ng.length)return h+empty('Hai ngày không có ngành hàng chung','Nạp thêm file cùng ngành cho ngày so sánh.');
-  h+=`<div class="kpis"><div class="kpi dn"><div class="l">Giảm giá</div><div class="v">${cnt('giam')}</div><div class="s">tổng ${vnd(-sumd)}</div></div><div class="kpi up"><div class="l">Tăng giá</div><div class="v">${cnt('tang')}</div></div><div class="kpi"><div class="l">Không đổi</div><div class="v">${cnt('same')}</div></div><div class="kpi"><div class="l">Sản phẩm mới</div><div class="v">${cnt('moi')}</div></div><div class="kpi"><div class="l">Ngưng / không còn</div><div class="v">${cnt('mat')}</div></div><div class="kpi"><div class="l">Khuyến mãi thay đổi</div><div class="v">${R.filter(r=>r.pk2).length}</div></div></div>`;
-  h+=`<section class="card"><div class="sec-h"><h2>Top thay đổi giá nhiều nhất <span class="sub">${dmy(S.cmp)} → ${dmy(S.day)}</span></h2><div class="row no-print"><div class="seg">${[['amt','Theo số tiền'],['pct','Theo %']].map(([k,l])=>`<button class="${S.cmpMetric===k?'on':''}" data-a="cm" data-k="${k}">${l}</button>`).join('')}</div><select data-s="topN" style="width:auto">${[5,10,20,50,100].map(n=>`<option value="${n}" ${n==N?'selected':''}>${n}</option>`).join('')}<option value="0" ${N==0?'selected':''}>Tất cả</option></select><button class="btn gold sm" data-a="toposter" data-k="cmpdown">🖼 Ảnh giảm</button><button class="btn gold sm" data-a="toposter" data-k="cmpup">🖼 Ảnh tăng</button></div></div>
+  const tb=k=>{const L=R.filter(r=>r.st===k);return L.length?'trung bình '+pct(Math.abs(L.reduce((a,r)=>a+r.dp,0)/L.length)):''},nKm=R.filter(r=>r.pk2).length;
+  h+=`<div class="kpis sokp">${[['giam','dn','Giảm giá',cnt('giam'),tb('giam')],['tang','up','Tăng giá',cnt('tang'),tb('tang')],['km','','Khuyến mãi đổi',nKm,'xem bỏ gì, thêm gì'],['moi','','Mới có trong bảng giá',cnt('moi'),''],['mat','','Không còn trong bảng giá',cnt('mat'),'']].map(([k,c,l,n,t])=>`<button class="kpi ${c}" data-a="cfs" data-k="${k}"><span class="l">${l}</span><span class="v">${fmt(n)}</span><span class="s">${t}</span></button>`).join('')}</div>`;
+  h+=`<section class="card"><div class="sec-h"><h2>Top thay đổi giá nhiều nhất <span class="sub">${S.cn?esc(ngName(S.cn)):'mọi ngành'}</span></h2><div class="row no-print"><div class="seg">${[['amt','Theo số tiền'],['pct','Theo %']].map(([k,l])=>`<button class="${S.cmpMetric===k?'on':''}" data-a="cm" data-k="${k}">${l}</button>`).join('')}</div><select data-s="topN" style="width:auto">${[5,10,20,50,100].map(n=>`<option value="${n}" ${n==N?'selected':''}>${n}</option>`).join('')}<option value="0" ${N==0?'selected':''}>Tất cả</option></select><button class="btn gold sm" data-a="toposter" data-k="cmpdown">🖼 Ảnh giảm</button><button class="btn gold sm" data-a="toposter" data-k="cmpup">🖼 Ảnh tăng</button></div></div>
   <div class="grid2"><div class="mini"><h4>▼ Giảm mạnh nhất</h4>${rankList(dnL,{val:sortv,oldp:p=>p.prev,lbl:p=>S.cmpMetric==='amt'?'-'+short(-p.d):pct(p.dp)})}</div><div class="mini"><h4>▲ Tăng mạnh nhất</h4>${rankList(upL,{val:sortv,up:1,oldp:p=>p.prev,lbl:p=>S.cmpMetric==='amt'?'+'+short(p.d):'+'+pct(p.dp)})}</div></div></section>`;
   const st=T.cmp||(T.cmp={sort:'dp',dir:1,q:'',lim:100,f:'chg'}),f=st.f||'chg';
   const mv=r=>r.st==='giam'||r.st==='tang',deepP=S.thr.chg/100;
-  const smart={deep:r=>mv(r)&&Math.abs(r.dp)>=deepP,nostk:r=>coTon()&&mv(r)&&r.st!=='mat'&&regOf(r.code)===0,listchg:r=>r.prevList!=null&&r.prevList!==r.list&&r.st!=='mat',watch:r=>isWatched(r)&&r.st!=='same'};
-  /* gợi ý nhanh */
-  const dsPrev=[...new Set(S.snaps.map(s=>s.date))].filter(d=>d<S.day).sort().reverse().slice(0,5);
-  h+=`<div class="chips no-print" style="margin-bottom:10px"><span class="muc" style="font-size:12.5px">So nhanh với:</span>${dsPrev.map(d=>`<span class="chip ${d===S.cmp?'on':''}" data-a="cmpd" data-k="${d}">${dm(d)}</span>`).join('')}${thrSel('chg','Ngưỡng đổi giá lớn:',[3,5,10,15,20,30],'%')}<button class="btn ghost sm" data-a="cmpzalo">📋 Tin nhắn Zalo</button></div>`;
+  const smart={net:r=>r.dn!==r.d,deep:r=>mv(r)&&Math.abs(r.dp)>=deepP,nostk:r=>coTon()&&mv(r)&&r.st!=='mat'&&regOf(r.code)===0,listchg:r=>r.prevList!=null&&r.prevList!==r.list&&r.st!=='mat',watch:r=>isWatched(r)&&r.st!=='same'};
+  h+=`<div class="chips no-print" style="margin-bottom:10px">${thrSel('chg','Ngưỡng đổi giá lớn:',[3,5,10,15,20,30],'%')}<button class="btn ghost sm" data-a="cmpzalo">📋 Tin nhắn Zalo</button></div>`;
   /* nhận định */
   const gk=r=>S.cg==='hang'?(r.hang||'(Chưa rõ hãng)'):S.cg==='ng'?ngName(r.ng):(r.nhom||'(Chưa rõ nhóm)');
   const gm=new Map();for(const r of R){if(r.st==='same')continue;const k=gk(r),g=gm.get(k)||{k,n:0,giam:0,tang:0,moi:0,mat:0,sd:0,sdn:0};g.n++;g[r.st]++;if(mv(r)){g.sd+=r.dp;g.sdn++}gm.set(k,g)}
   const G=[...gm.values()].map(g=>({...g,avg:g.sdn?g.sd/g.sdn:0}));
   const topG=G.filter(g=>g.giam).sort((a,b)=>b.giam-a.giam)[0],nDeep=R.filter(smart.deep).length,nNo=R.filter(smart.nostk).length;
-  h+=`<div class="note i">📌 <b>Nhận định:</b> ${cnt('giam')} SP giảm, ${cnt('tang')} tăng${cnt('moi')?', '+cnt('moi')+' SP mới':''}${cnt('mat')?', '+cnt('mat')+' SP ngưng':''}.${topG?` Nhóm giảm nhiều nhất: <b>${esc(topG.k)}</b> (${topG.giam} SP).`:''}${nDeep?` <b>${nDeep}</b> SP đổi giá từ ${deepP*100}% trở lên.`:''}${nNo?` <b>${nNo}</b> SP đổi giá nhưng hết hàng toàn miền.`:''}</div>`;
+  h+=`<div class="note i">📌 <b>Nhận định:</b> ${cnt('giam')} SP giảm, ${cnt('tang')} tăng, ${fmt(cnt('same'))} không đổi${cnt('moi')?', '+cnt('moi')+' SP mới':''}${cnt('mat')?', '+cnt('mat')+' SP ngưng':''}.${topG?` Nhóm giảm nhiều nhất: <b>${esc(topG.k)}</b> (${topG.giam} SP).`:''}${nDeep?` <b>${nDeep}</b> SP đổi giá từ ${deepP*100}% trở lên.`:''}${nNo?` <b>${nNo}</b> SP đổi giá nhưng hết hàng toàn miền.`:''}</div>`;
   /* tổng hợp theo nhóm / hãng / ngành */
   const gcols=[{k:'k',l:S.cg==='hang'?'Hãng':S.cg==='ng'?'Ngành':'Nhóm hàng',r:g=>`<a href="#" data-a="cmpgk" data-k="${esc(g.k)}" style="color:inherit"><b>${esc(g.k)}</b></a>`,x:g=>g.k,t:'s',w:30},
     {k:'n',l:'SP đổi',n:1,x:g=>g.n,t:'n',w:9},{k:'giam',l:'▼ Giảm',n:1,r:g=>g.giam?`<span class="dnc">${g.giam}</span>`:'–',x:g=>g.giam,t:'n',w:9},{k:'tang',l:'▲ Tăng',n:1,r:g=>g.tang?`<span class="upc">${g.tang}</span>`:'–',x:g=>g.tang,t:'n',w:9},
@@ -2134,14 +2157,14 @@ function vCompare(){
   const hc=new Map();for(const r of R)if(r.hang&&r.st!=='same')hc.set(r.hang,(hc.get(r.hang)||0)+1);
   const hl=[...hc].sort((a,b)=>b[1]-a[1]).slice(0,12);
   const base=R.filter(r=>(!S.ch||r.hang===S.ch)&&(!S.ck||gk(r)===S.ck));
-  const fs=[['chg','Có thay đổi',base.filter(r=>r.st!=='same').length],['giam','Giảm',base.filter(r=>r.st==='giam').length],['tang','Tăng',base.filter(r=>r.st==='tang').length],['moi','Mới',base.filter(r=>r.st==='moi').length],['mat','Ngưng',base.filter(r=>r.st==='mat').length],['km','KM đổi',base.filter(r=>r.pk2).length],
+  const fs=[['chg','Có thay đổi',base.filter(r=>r.st!=='same').length],['giam','Giảm',base.filter(r=>r.st==='giam').length],['tang','Tăng',base.filter(r=>r.st==='tang').length],['moi','Mới',base.filter(r=>r.st==='moi').length],['mat','Ngưng',base.filter(r=>r.st==='mat').length],['km','KM đổi',base.filter(r=>r.pk2).length],['net','Giá cuối đổi khác giá bán',base.filter(smart.net).length],
     ['deep','🔥 Đổi ≥'+deepP*100+'%',base.filter(smart.deep).length],['watch','⭐ SP theo dõi',base.filter(smart.watch).length],['listchg','Niêm yết đổi',base.filter(smart.listchg).length],...(coTon()?[['nostk','⚠ Đổi giá & hết hàng',base.filter(smart.nostk).length]]:[]),['all','Tất cả',base.length]];
   const L=base.filter(r=>f==='all'||(f==='chg'&&r.st!=='same')||(f==='km'&&r.pk2)||(smart[f]&&smart[f](r))||r.st===f);
-  h+=`<section class="card"><div class="sec-h"><h2>Chi tiết thay đổi ${S.ck?`<span class="chip on no-print" data-a="cmpgk" data-k="">${esc(S.ck)} ✕</span>`:''}</h2></div>
+  h+=`<section class="card" id="cmpct"><div class="sec-h"><h2>Chi tiết thay đổi ${S.ck?`<span class="chip on no-print" data-a="cmpgk" data-k="">${esc(S.ck)} ✕</span>`:''}</h2></div>
   ${hl.length>1?`<div class="chips no-print" style="margin-bottom:8px"><span class="chip ${S.ch?'':'on'}" data-a="cmph" data-k="">Tất cả hãng</span>${hl.map(([x,n])=>`<span class="chip ${S.ch===x?'on':''}" data-a="cmph" data-k="${esc(x)}">${esc(x)}<span class="n">${n}</span></span>`).join('')}</div>`:''}
-  ${tbar('cmp',`<div class="chips">${fs.map(([k,l,n])=>`<span class="chip ${f===k?'on':''}" data-a="cf" data-k="${k}">${l}<span class="n">${n}</span></span>`).join('')}</div>`)}${table('cmp',[COLS.star,COLS.name,COLS.code,COLS.nhom,COLS.ng,CMPC.prev,CMPC.sale,CMPC.d,CMPC.dp,CMPC.st,...stockCols()],L,{title:`So sanh gia ${dm(S.cmp)}-${dm(S.day)}`,sort:'dp',dir:1})}</section>`;
+  ${tbar('cmp',`<div class="chips">${fs.map(([k,l,n])=>`<span class="chip ${f===k?'on':''}" data-a="cf" data-k="${k}">${l}<span class="n">${n}</span></span>`).join('')}</div>`)}${table('cmp',[COLS.star,COLS.name,COLS.code,COLS.nhom,...(f==='km'?[CMPC.kmd]:[]),COLS.ng,CMPC.prev,CMPC.sale,CMPC.d,CMPC.dp,CMPC.net,...(f!=='km'&&L.some(r=>r.pk2)?[CMPC.kmd]:[]),CMPC.st,CMPC.ngs,...stockCols()],L,{title:`So sanh gia ${dm(S.cmp)}-${dm(S.day)}`,sort:'dp',dir:1})}</section>`;
   window._cmpZ=()=>{const L2=R.filter(mv).sort((a,b)=>a.dp-b.dp),g=L2.filter(r=>r.st==='giam').slice(0,10),u=L2.filter(r=>r.st==='tang').slice(-10).reverse();
-    return `📊 SO SÁNH GIÁ ${dmy(S.cmp)} → ${dmy(S.day)}\n${cnt('giam')} SP giảm · ${cnt('tang')} tăng · ${cnt('moi')} mới · ${cnt('mat')} ngưng\n`+(g.length?`\n🔻 GIẢM MẠNH:\n`+g.map(r=>`• ${r.name}: ${fmt(r.prev)} → ${fmt(r.sale)} (${pct(r.dp)})`).join('\n'):'')+(u.length?`\n\n🔺 TĂNG MẠNH:\n`+u.map(r=>`• ${r.name}: ${fmt(r.prev)} → ${fmt(r.sale)} (+${pct(r.dp)})`).join('\n'):'')};
+    return `📊 SO SÁNH GIÁ ${C.cap.filter(c=>c.o&&(!S.cn||c.ng===S.cn)).map(c=>ngName(c.ng)+' '+dm(c.o)+' → '+dm(c.n)).join(', ')}\n${cnt('giam')} SP giảm · ${cnt('tang')} tăng · ${cnt('moi')} mới · ${cnt('mat')} ngưng\n`+(g.length?`\n🔻 GIẢM MẠNH:\n`+g.map(r=>`• ${r.name}: ${fmt(r.prev)} → ${fmt(r.sale)} (${pct(r.dp)})`).join('\n'):'')+(u.length?`\n\n🔺 TĂNG MẠNH:\n`+u.map(r=>`• ${r.name}: ${fmt(r.prev)} → ${fmt(r.sale)} (+${pct(r.dp)})`).join('\n'):'')};
   return h;
 }
 
@@ -2229,9 +2252,9 @@ function posterItems0(tat){
   switch(S.pst.src){
     case'best':return{t:'GIÁ TỐT NHẤT HÔM NAY',it:topN_(P,n).map(p=>({p,name:p.name,sub:p.nhom+(p.conv?` · +PMH đổi ${short(p.conv)}`:''),old:p.list,price:p.sale,badge:S.metric==='amt'?'-'+short(p.disc):'-'+pct(p.dpct)}))};
     case'nhom':{const nh=S.pst.nhom||[...new Set(P.map(p=>p.nhom))].sort()[0];return{t:('TOP GIẢM SÂU · '+(nh||'')).toUpperCase(),it:topN_(P.filter(p=>p.nhom===nh),n).map(p=>({p,name:p.name,sub:p.nhom,old:p.list,price:p.sale,badge:'-'+pct(p.dpct)}))}}
-    case'cmpdown':case'cmpup':{const C=compare();if(!C)return{t:'',it:[]};const dn=S.pst.src==='cmpdown';
+    case'cmpdown':case'cmpup':{const C=compare(true);if(!C)return{t:'',it:[]};const dn=S.pst.src==='cmpdown';
       const l=C.rows.filter(r=>r.st===(dn?'giam':'tang')).sort((a,b)=>Math.abs(b.d)-Math.abs(a.d)).slice(0,n);
-      return{t:dn?'VỪA GIẢM GIÁ':'ĐIỀU CHỈNH TĂNG GIÁ',it:l.map(r=>({p:r,name:r.name,sub:`So với ${dm(S.cmp)} · ${r.nhom}`,old:r.prev,price:r.sale,badge:(dn?'-':'+')+short(Math.abs(r.d))}))}}
+      return{t:dn?'VỪA GIẢM GIÁ':'ĐIỀU CHỈNH TĂNG GIÁ',it:l.map(r=>({p:r,name:r.name,sub:`So với ${dm(r.prevDate)} · ${r.nhom}`,old:r.prev,price:r.sale,badge:(dn?'-':'+')+short(Math.abs(r.d))}))}}
     case'watch':{const l=S._wc.filter(r=>r.st==='giam'||r.st==='tang').sort((a,b)=>Math.abs(b.d)-Math.abs(a.d)).slice(0,n);return{t:'SẢN PHẨM KEY ĐỔI GIÁ',it:l.map(r=>({p:r,name:r.name,sub:`So với ${dm(r.prevDate)} · ${r.nhom}`,old:r.prev,price:r.sale,badge:(r.d<0?'-':'+')+short(Math.abs(r.d))}))}}
     case'wdisc':{const l=P.filter(p=>isWatched(p)&&p.disc>0).sort((a,b)=>b.dpct-a.dpct).slice(0,n);return{t:'SẢN PHẨM CHỦ LỰC · GIÁ TỐT',it:l.map(p=>({p,name:p.name,sub:p.nhom+(p.hssv>0?' · 🎓 HS-SV':''),old:p.list,price:p.sale,badge:'-'+pct(p.dpct)}))}}
     case'hero':return{t:'ƯU ĐÃI NỔI BẬT',it:[]};
@@ -2353,11 +2376,11 @@ async function addFiles(fl){
 }
 function afterLoad(pick){
   const ds=days();if(!ds.length){S.day=S.cmp=null;S.ng=[];return render()}
-  const ngs=ngList();
+  const ngs=ngList(),ngayCu=S.day;
   if(pick||!ds.includes(S.day))S.day=ds[ds.length-1];
   S.ng=S.ng.filter(g=>ngs.includes(g));if(!S.ng.length||pick)S.ng=ngs.slice();
-  if(S.cmp&&!ds.includes(S.cmp))S.cmp=null;
-  if(pick&&!S.cmp){const prev=ds.filter(d=>d<S.day).reverse().find(d=>S.snaps.some(s=>s.date===d&&S.ng.some(g=>S.snaps.some(x=>x.date===S.day&&x.ng===g&&g===s.ng))));if(prev)S.cmp=prev}
+  if(S.cmp&&!ds.includes(S.cmp)){S.cmp=null;S.cmpTay=false}
+  if(S.day!==ngayCu)S.cmpTay=false;if(!S.cmpTay)cmpTuChon();
   render();
 }
 /* ========== Sao lưu ========== */
@@ -2517,7 +2540,9 @@ document.addEventListener('click',async ev=>{
    case'cm':S.cmpMetric=k;render();break;
    case'pf':T.prod.f=k;render();break;
    case'cf':T.cmp.f=k;render();break;
-   case'cmpd':S.cmp=k;render();break;
+   case'cmpd':if(k==='auto')cmpTuChon();else{S.cmp=k;S.cmpTay=true}render();break;
+   case'cfs':T.cmp.f=k;render();{const x=$('#cmpct');if(x)x.scrollIntoView()}break;
+   case'cmpng':S.cn=S.cn===k?'':k;S.ck=S.ch='';render();break;
    case'cmpg':S.cg=k;S.ck='';render();break;
    case'cmpgk':S.ck=k;render();break;
    case'cmph':S.ch=k;render();break;
@@ -2532,7 +2557,7 @@ document.addEventListener('click',async ev=>{
 document.addEventListener('change',ev=>{
   const e=ev.target;
   if(e.dataset.w){const i=$('#wval');i.setAttribute('list','dl-'+e.value);i.value='';i.placeholder={hang:'VD: Samsung',nhom:'VD: Smartphone',ng:'VD: Laptop'}[e.value]}
-  if(e.dataset.s){const k=e.dataset.s;if(k==='day'){S.day=e.value;if(S.cmp===S.day)S.cmp=null}else if(k==='cmp')S.cmp=e.value||null;else if(k==='metric')S.metric=e.value;else if(k.startsWith('thr_')){S.thr[k.slice(4)]=+e.value;try{localStorage.setItem('pt_t_'+k.slice(4),e.value)}catch(_){}}else if(k==='topN'||k==='minP'||k==='nBest'||k==='nGrp')S[k]=+e.value;render()}
+  if(e.dataset.s){const k=e.dataset.s;if(k==='day'){S.day=e.value;if(!S.cmpTay||S.cmp>=S.day)cmpTuChon()}else if(k==='cmp'){if(e.value==='auto')cmpTuChon();else{S.cmp=e.value||null;S.cmpTay=true}}else if(k==='metric')S.metric=e.value;else if(k.startsWith('thr_')){S.thr[k.slice(4)]=+e.value;try{localStorage.setItem('pt_t_'+k.slice(4),e.value)}catch(_){}}else if(k==='topN'||k==='minP'||k==='nBest'||k==='nGrp')S[k]=+e.value;render()}
   if(e.dataset.p){const k=e.dataset.p;S.pst[k]=k==='n'?+e.value:e.value;render()}
   if(e.dataset.sg){const k=e.dataset.sg;if(k==='th'||k==='group'){S.seg[k]=e.value;if(k==='th')S.seg.sel=[]}else S.seg[k]=+e.value;render()}
   if(e.dataset.st){const k=e.dataset.st,f=S.st;
@@ -5560,12 +5585,15 @@ function tdTinh(){
   return{R,san,an,n,dl,tang:L.filter(r=>r.x.d>0),giam:L.filter(r=>r.x.d<0)};
 }
 const tdNut=T=>`<div class="tdn no-print" role="group" aria-label="Cách xem giá ERP">${[['','🏷 Danh sách giá',''],['tang','📈 Vừa tăng','upc'],['giam','📉 Vừa giảm','dnc']].map(([k,l,c])=>`<button class="${(S.etd||'')===k?'on':''}" aria-pressed="${(S.etd||'')===k}" data-ax="etd" data-k="${k}">${l}${k&&T.R.co?` <span class="${c}">${fmt(T[k].length)}</span>`:''}</button>`).join('')}</div>`;
+/* Món đổi cả khuyến mãi giữa hai ngày gần nhất: mã → dòng so sánh */
+let TDKM=new Map();
+function tdKm(c){const r=TDKM.get(c);if(!r)return'';const k=kmDoi(r);return[...k.bo.map(t=>['upc','Bỏ',t]),...k.them.map(t=>['dnc','Thêm',t])].slice(0,3).map(([c,l,t])=>`<div class="tdk"><b class="${c}">${l}:</b> ${esc(t.length>110?t.slice(0,107)+'…':t)}</div>`).join('')+(r.dn!==r.d&&r.net!=null?`<div class="tdk">Giá cuối ${fmt(r.prevNet)}đ → <b>${fmt(r.net)}đ</b></div>`:'')}
 function tdDong({u,x,more}){
   const len=x.d>0,on=S.wsel.has(u.key),im=uImg(u),pt=Math.abs(x.d)/x.cu,w=u.diff!=null&&Math.abs(u.diff)>=1e4?(u.diff<0?`<span class="dnc">Rẻ hơn web ${short(-u.diff)}</span>`:`<span class="upc">Web rẻ hơn ${short(u.diff)}</span>`):'';
   return`<article class="tdr ${on?'on':''}" data-u="${esc(u.key)}"><div class="tda ${im?'':'no'}">${im?`<img loading="lazy" crossorigin="anonymous" src="${esc(im)}" alt="">`:ngIcon(u)}</div>
   <div class="tdt"><a href="#" data-ax="wopen" data-k="${esc(u.key)}">${esc(u.name)}</a>${more?` <span class="muc">+${more} màu</span>`:''}
   <div class="tdg"><span class="old">${fmt(x.cu)}đ</span> → <b>${fmt(u.p)}đ</b></div>
-  <div class="tdm">Đổi ngày ${dm(x.ngay)}${x.lan>1?`, ${x.lan} lần từ ${dm(x.tu)}`:''} ${tierTag(u)} ${w}${pt>=.4?' <span class="tag a">Đổi quá mạnh, xem lại trên ERP</span>':''}</div></div>
+  <div class="tdm">Đổi ngày ${dm(x.ngay)}${x.lan>1?`, ${x.lan} lần từ ${dm(x.tu)}`:''} ${tierTag(u)} ${w}${pt>=.4?' <span class="tag a">Đổi quá mạnh, xem lại trên ERP</span>':''}</div>${tdKm(u.code)}</div>
   <div class="tdd"><b class="${len?'upc':'dnc'}">${len?'▲ +':'▼ -'}${fmt(Math.abs(x.d))}đ</b><span class="${len?'upc':'dnc'}">${len?'+':'-'}${pct(pt)}</span></div>
   <button class="ckb" data-ax="wsel" data-k="${esc(u.key)}" aria-label="Chọn ${esc(u.name)} để làm ảnh"><span class="ck">${on?'✓':''}</span></button></article>`;
 }
@@ -5582,14 +5610,15 @@ const TDCOL=()=>[
  {k:'tier',l:'Tồn',r:r=>tierTag(r.u),x:r=>hereU(r.u),t:'n',w:12},
  {k:'sd',l:'Đã bán',n:1,r:r=>r.u.sd?fmt(r.u.sd):'<span class="muc">–</span>',x:r=>r.u.sd,t:'n',w:11}];
 function tdXem(T_,mob){
-  const h=S.etd==='tang'?'tang':'giam',len=h==='tang',L=T_[h],so=S.tdso||0,bang=S.tdv==='tab'&&!mob,an=T_.an[h];S._wrows=L.map(r=>r.u);
+  const h=S.etd==='tang'?'tang':'giam',len=h==='tang',L=T_[h],so=S.tdso||0,bang=S.tdv==='tab'&&!mob,an=T_.an[h],CAPA=soCap(true,false),coNg=new Set(S.snaps.filter(s=>s.date===S.day).map(s=>s.ng)),CAP=CAPA.filter(c=>coNg.has(c.ng)),CAPT=CAPA.filter(c=>!coNg.has(c.ng));S._wrows=L.map(r=>r.u);
+  TDKM=new Map();if(!so)for(const r of soDong(CAP))if(r.pk2)TDKM.set(r.code,r);
   if(!T_.R.co)return empty('Chưa so được giá','Máy này mới có giá siêu thị của một ngày. Có thêm giá ngày khác là tool tự so.');
   const nut=(ax,k,l,on,n)=>`<button class="chip ${on?'on':''}" aria-pressed="${on}" data-ax="${ax}" data-k="${k}">${l}${n!=null?`<span class="n">${fmt(n)}</span>`:''}</button>`,loc=qfOn()||S.tdm||S.tdl;
   return dmHang(T_.n)+qDong()+`<section class="card no-print wq tdb"><div class="qk"><span class="lb">So với</span>${[[0,'Lần cập nhật trước'],[3,'3 ngày trước'],[7,'7 ngày trước'],[30,'30 ngày trước']].map(([k,l])=>nut('tdso',k,l,so===k)).join('')}</div>
   <div class="qk"><span class="lb">Mức ${len?'tăng':'giảm'}</span>${TDMUC.map(([k,l])=>nut('tdm',k,l,(S.tdm||'')===k)).join('')}</div>
   <div class="qk"><span class="lb">Chỉ xem</span>${nut('td351','351','🏬 351 còn hàng',S.gl==='351')}${nut('td351','dn','🚚 Đà Nẵng còn',S.gl==='dn')}${Object.entries(TDL).filter(([k])=>T_.dl[h][k]||S.tdl===k).map(([k,v])=>nut('tdl',k,v[0],S.tdl===k,T_.dl[h][k]||0)).join('')}</div>
   ${locH(mob)}${S.wtim||S.gk?nhomH(S._wrows):''}${tsHang(S._wrows)}
-  <div class="wt"><span class="kq"><b>${fmt(L.length)}</b> model vừa ${len?'tăng':'giảm'} giá, tính từ ngày ${dm(T_.R.tu)}.${T_.san?` ${S.tdre?'Đang gồm cả món dưới 2 triệu.':an?`Chưa tính ${fmt(an)} mã dưới 2 triệu.`:''} ${S.tdre||an?`<button class="lk" data-ax="tdre">${S.tdre?'Chỉ xem từ 2 triệu':'Tính cả'}</button>`:''}`:''}${loc?' <button class="lk" data-a="gclear">Bỏ hết lọc</button>':''}</span></div>
+  <div class="wt"><span class="kq"><b>${fmt(L.length)}</b> model vừa ${len?'tăng':'giảm'} giá${so?', tính từ ngày '+dm(T_.R.tu):''}.${T_.san?` ${S.tdre?'Đang gồm cả món dưới 2 triệu.':an?`Chưa tính ${fmt(an)} mã dưới 2 triệu.`:''} ${S.tdre||an?`<button class="lk" data-ax="tdre">${S.tdre?'Chỉ xem từ 2 triệu':'Tính cả'}</button>`:''}`:''}${loc?' <button class="lk" data-a="gclear">Bỏ hết lọc</button>':''}</span></div>${so?'':`<p class="muc sotxt">${capTxt(CAP)}${CAPT.length?`. Chưa có giá ${dm(S.day)}: ${esc(CAPT.map(c=>ngName(c.ng)).join(', '))}`:''}${isMgr()?' · <button class="lk" data-a="tab" data-k="compare">Trang So sánh</button>':''}</p>`}
   <div class="xep"><span>Sắp xếp theo:</span>${Object.entries(TDS).map(([k,v])=>`<button class="${(S.tdx||'dt')===k?'on':''}" aria-pressed="${(S.tdx||'dt')===k}" data-ax="tdx" data-k="${k}">${v[0]}</button>`).join('')}</div></section>
   <section class="card tdc ${h}"><div class="tdh2"><h2>${len?'📈 Giá sản phẩm vừa tăng':'📉 Giá sản phẩm vừa giảm'} <span class="sub">${len?'Khách đang phân vân thì báo sớm':'Nên báo khách và làm ảnh'}</span></h2>${mob?'':`<div class="seg no-print"><button class="${bang?'':'on'}" data-ax="tdv" data-k="">▦ Dòng</button><button class="${bang?'on':''}" data-ax="tdv" data-k="tab">☰ Bảng, xuất Excel</button></div>`}</div>${
   !L.length?(loc?goLoc(['all'],{},false)+(S.tdm||S.tdl?'<div class="qk glo"><button class="chip" data-a="gclear">Bỏ hết lọc ×</button></div>':''):`<p class="muc" style="margin:8px 0 0">Không có món nào vừa ${len?'tăng':'giảm'} giá.</p>`)
