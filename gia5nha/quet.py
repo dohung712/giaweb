@@ -1405,6 +1405,47 @@ def gia_ngay(mon, N, nay):
     print(f'[lịch sử] {dem} món có đổi giá trong {len([d for d in co if tu <= d <= nay])} ngày có dữ liệu')
 
 
+def gia_them(mon, dm, nay):
+    """doc['gx']: moi mau dang ban tren TGDD, TopZone co doi gia trong 31 ngay ma khong nam trong mon (Hung yeu cau 31/12/2026: tab Gia thay doi phai du model).
+    Chi de xem doi gia: khong hoi ton, khong tinh gia chot, khong lam anh. Cung ten va cung lich su gia thi gop mau."""
+    tu = (datetime.date.fromisoformat(nay) - datetime.timedelta(days=30)).isoformat()
+    ngay = sorted(f[:10] for f in os.listdir(LS) if re.fullmatch(r'\d{4}-\d\d-\d\d\.json\.gz', f) and tu <= f[:10] <= nay)
+    H = {d: doc_ls(d) for d in ngay}
+    # ma cua mon da hien dung gia thay doi; mau khac cua mon do ma lich su gia khac thi van phai hien
+    co = collections.defaultdict(set)
+    for x in mon:
+        for c in x.get('me', []):
+            for n in ('tz', 'tgdd'):
+                co[n, c].add(tuple((g[0], g[1], g[2]) for g in x.get('g', {}).get(n, [])))
+    ra = {}
+    for n in ('tgdd', 'tz'):
+        for w in dm[n]:
+            if not w.get('ok'):
+                continue
+            c = str(w['ma'][0])
+            gia = {d: h[n][c] for d, h in H.items() if c in h.get(n, {})}
+            gia[nay] = w['p']
+            R = []
+            for d in sorted(gia):
+                if R and R[-1][2] == gia[d]:
+                    R[-1][1], R[-1][3] = d, R[-1][3] + 1
+                else:
+                    R.append([d, d, gia[d], 1])
+            if len(R) < 2:
+                continue
+            if any(k and [x[2] for x in k[-len(R):]] == [x[2] for x in R] for k in co.get((n, c), ())):
+                continue
+            ten = ten_gon(w['n'], w['L']) if ('tz', c) not in co and ('tgdd', c) not in co else re.sub(r'\s*\|.*$', '', w['n']).strip()
+            k = (w['L'], ten.lower(), tuple(x[2] for x in R))
+            g = ra.setdefault(k, {'id': 'x' + hashlib.md5((w['L'] + c).encode()).hexdigest()[:9], 'gx': 1, 'n': ten, 'b': w.get('b') or '', 'L': w['L'], 'im': dc_anh(w['im'])[0] if w.get('im') else '', 'of': {}, 'g': {}})
+            if n not in g['of']:
+                g['of'][n] = {k: w[k] for k in ('p', 'l', 'u', 'km', 'pt') if k in w}
+                g['g'][n] = R
+    L = list(ra.values())
+    print(f'[lịch sử] thêm {len(L)} món đổi giá ngoài danh sách so giá:', dict(collections.Counter(x['L'] for x in L)))
+    return L
+
+
 # ---------------------------------------------------------------- ton Da Nang
 def dc_gon(s):
     s = re.sub(r'\s+', ' ', str(s or '')).strip()
@@ -1655,6 +1696,8 @@ def main():
         gia_ngay(doc['mon'], N, doc['luc'][:10])
         for x in doc['mon']:
             x['h'] = h.get(x['id'], {})
+        noi_ma(doc['mon'], N)
+        doc['gx'] = gia_them(doc['mon'], json.load(gzip.open(TAM, 'rt', encoding='utf-8')), doc['luc'][:10])
         ghi_doc(f, doc)
         print(f"Lịch sử từ {doc['ls0']}: {sum(bool(x['h']) for x in doc['mon'])}/{len(doc['mon'])} món có giá từ 2 ngày")
         return 0
@@ -1794,6 +1837,10 @@ def main():
         doc['pmd'] = noi_phieu(doc['mon'], dm)
     except Exception as e:  # noqa  khong noi duoc phieu thi gia van phai co
         print('Nối phiếu lỗi:', e)
+    try:
+        doc['gx'] = gia_them(doc['mon'], dm, doc['luc'][:10])
+    except Exception as e:  # noqa
+        print('Món đổi giá thêm lỗi:', e)
     doc['pmh'] = gom_ma(doc['mon'])
     if mng:
         doc['mng'] = mng
