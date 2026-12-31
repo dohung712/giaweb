@@ -62,15 +62,15 @@ const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>
 const fmt=n=>Math.round(n).toLocaleString('vi-VN'),dong=n=>fmt(n)+'đ';
 const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/[^a-z0-9]+/g,' ').trim();
 const so=s=>{const m=String(s??'').replace(/[^\d]/g,'');return m?+m:0},le=s=>parseFloat(String(s??'').replace(',','.').replace(/[^\d.]/g,''))||0;
-const SITE={tz:'TopZone',tgdd:'TGDĐ',dmx:'Điện Máy Xanh'},WEB={tz:'https://www.topzone.vn/',tgdd:'https://www.thegioididong.com/',dmx:'https://www.dienmayxanh.com/'};
+const TENG={tc:'Giá trả chậm'};const SITE={tz:'TopZone',tgdd:'TGDĐ',dmx:'Điện Máy Xanh'},WEB={tz:'https://www.topzone.vn/',tgdd:'https://www.thegioididong.com/',dmx:'https://www.dienmayxanh.com/'};
 const baoTin=t=>{const b=$('#tb');b.textContent=t;b.hidden=false;clearTimeout(baoTin.t);baoTin.t=setTimeout(()=>b.hidden=true,3000)};
 
 /* ===== Cách tính (hàm thuần, kiểm thử được) ===== */
-const tron=n=>Math.ceil(n/1000-1e-9)*1000;
+const tron=n=>Math.ceil(n/1000-1e-9)*1000,tron5=n=>Math.ceil(n/500-1e-9)*500; /* web làm tròn tiền góp lên 500đ, đối chiếu 16 gói ngày 31/12/2026 */
 /* lãi phẳng: tính trên khoản vay ban đầu. dư nợ giảm dần: chia đều theo công thức niên kim. bh: bảo hiểm cộng vào khoản vay */
 function tinhGop(gia,tra,n,g){
   const vay=gia-tra,goc=vay*(1+(g.bh||0)/100),r=(g.lai||0)/100;
-  const m=tron(!r?goc/n:g.kieu==='giam'?goc*r/(1-Math.pow(1+r,-n)):goc/n+goc*r);
+  const m=tron5(!r?goc/n:g.kieu==='giam'?goc*r/(1-Math.pow(1+r,-n)):goc/n+goc*r);
   const th=g.thuho??12000;return{n,vay,thang:m,thangPhi:m+th,chenh:tra+m*n-gia,chenhPhi:tra+(m+th)*n-gia};
 }
 const dsTu=s=>String(s||'').split(/[,;\n]/).map(norm).filter(Boolean);
@@ -82,11 +82,13 @@ function hopGoi(g,p,gia){
 }
 
 /* ===== Gói trả góp ===== */
-const MAU=[{id:'mau',mau:1,cty:'Gói mẫu',ten:'Trả chậm 0%',nhom:'',chua:'',tru:'',tu:3e6,den:0,min:30,max:70,ky:[6,9,12],lai:0,kieu:'phang',bh:0,thuho:12000}];
+const MAU0={mau:1,cty:'Gói mẫu',ten:'Trả chậm 0%',nhom:'',chua:'',tru:'iphone 18 pro max 256gb',tu:3e6,den:0,gia:0,min:30,max:70,ky:[6,9,12],lai:0,kieu:'phang',bh:0,thuho:12000};
+/* Gói thật chép từ mục "gói nổi bật" trên topzone.vn ngày 31/12/2026, chỉ cho iPhone 18 Pro Max 256GB */
+const MAU=[...[['Home Credit',20,[6,8,9,10,12]],['Home Credit',30,[10,12]],['FE Credit',20,[15,18]],['FE Credit',30,[6,12,15,18]],['Mcredit',20,[6,9,12]]].map(([cty,pt,ky],i)=>({...MAU0,id:'tz'+i,mau:0,cty,ten:'Trả chậm 0%, trước '+pt+'%',tru:'',chua:'iphone 18 pro max 256gb',gia:40490000,min:pt,max:pt,ky})),{...MAU0,id:'mau'}];
 let GOI=MAU,NGUON='mau',GAT='';
 const doc=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}},ghi=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const sach=g=>({id:String(g.id||Math.random().toString(36).slice(2,9)),...(g.mau?{mau:1}:{}),cty:String(g.cty||'').trim(),ten:String(g.ten||'').trim(),nhom:String(g.nhom||'').trim(),chua:String(g.chua||'').trim(),tru:String(g.tru||'').trim(),
-  tu:+g.tu||0,den:+g.den||0,min:Math.min(100,+g.min||0),max:Math.min(100,+g.max||100),ky:[...new Set((g.ky||[]).map(Number).filter(n=>n>0&&n<=60))].sort((a,b)=>a-b),lai:+g.lai||0,kieu:g.kieu==='giam'?'giam':'phang',bh:+g.bh||0,thuho:g.thuho==null?12000:+g.thuho});
+  tu:+g.tu||0,den:+g.den||0,gia:+g.gia||0,min:Math.min(100,+g.min||0),max:Math.min(100,+g.max||100),ky:[...new Set((g.ky||[]).map(Number).filter(n=>n>0&&n<=60))].sort((a,b)=>a-b),lai:+g.lai||0,kieu:g.kieu==='giam'?'giam':'phang',bh:+g.bh||0,thuho:g.thuho==null?12000:+g.thuho});
 /* Dùng chung đăng nhập với tool giá (cùng tên miền). Chưa đăng nhập hoặc máy chủ chưa có chỗ lưu thì giữ trên máy này */
 const TKURL='https://iauxgnnybhzqeirnqaen.supabase.co',TKKEY='sb_publishable_NRvEe2l11DFIHjQZzQinIQ_ASSaVsyX';
 async function goiMC(p,b,at){const r=await fetch(TKURL+p,{method:'POST',headers:{apikey:TKKEY,'Content-Type':'application/json',...(at?{Authorization:'Bearer '+at}:{})},body:JSON.stringify(b||{})}),t=await r.text();let j=null;try{j=JSON.parse(t)}catch(e){}if(!r.ok){const e=new Error((j&&(j.message||j.msg))||'Máy chủ báo lỗi '+r.status);e.ma=r.status;throw e}return j}
@@ -135,12 +137,12 @@ function tim(q){
 let CH=null; /* {p,site,gia,tra,pt} pt: % đang giữ, null khi nhập số tiền */
 let KQ=[];
 function veKQ(){const v=$('#q').value;KQ=tim(v);$('#kq').innerHTML=KQ.length?KQ.map((p,i)=>{const G=Object.values(p.gia).map(g=>g.p),a=Math.min(...G),b=Math.max(...G);return`<li><button data-sp="${i}"><span>${esc(p.ten)}<br><span class="mut">${esc(p.nhom)} · ${Object.keys(p.gia).map(s=>SITE[s]).join(', ')}</span></span><b class="num">${a===b?dong(a):fmt(a)+' – '+dong(b)}</b></button></li>`}).join(''):norm(v).length>1?'<li class="mut" style="padding:10px 4px">Không thấy sản phẩm đang bán. Thử gõ ngắn hơn, ví dụ chỉ tên dòng máy.</li>':''}
-function chon(p){const s=['tz','tgdd','dmx'].find(s=>p.gia[s]);CH={p,site:s,gia:p.gia[s].p,pt:30};CH.tra=tron(CH.gia*.3);$('#kq').innerHTML='';$('#q').value=p.ten;veSP();$('#sp').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+function chon(p0){const g0=GOI.find(g=>g.gia&&hopGoi(g,p0,p0.max)),p=g0?{...p0,gia:{tc:{p:g0.gia,u:'',tc:1},...p0.gia}}:p0,s=['tc','tz','tgdd','dmx'].find(s=>p.gia[s]);CH={p,site:s,gia:p.gia[s].p,pt:s==='tc'?20:30};CH.tra=tron(CH.gia*CH.pt/100);$('#kq').innerHTML='';$('#q').value=p.ten;veSP();$('#sp').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
 const PT=[0,10,20,30,40,50,60,70];
 function veSP(){
   const{p,site}=CH,g=p.gia[site];
-  $('#sp').innerHTML=`<div class="card"><h1>${esc(p.ten)}</h1><p class="mut" style="margin:2px 0 12px">${esc(p.nhom)}${g?` · <a href="${WEB[site]+esc(g.u)}" target="_blank" rel="noopener">Xem trên web</a>`:''}</p>
-  <div class="hang" role="group" aria-label="Nguồn giá">${Object.entries(p.gia).map(([s,x])=>`<button class="chip num" data-site="${s}" aria-pressed="${s===site}"><small>${SITE[s]}</small>${dong(x.p)}</button>`).join('')}</div>
+  $('#sp').innerHTML=`<div class="card"><h1>${esc(p.ten)}</h1><p class="mut" style="margin:2px 0 12px">${esc(p.nhom)}${g&&g.u?` · <a href="${WEB[site]+esc(g.u)}" target="_blank" rel="noopener">Xem trên web</a>`:''}</p>
+  <div class="hang" role="group" aria-label="Nguồn giá">${Object.entries(p.gia).map(([s,x])=>`<button class="chip num" data-site="${s}" aria-pressed="${s===site}"><small>${SITE[s]||TENG[s]}</small>${dong(x.p)}</button>`).join('')}</div>
   ${g&&g.pt?`<p class="canh" style="margin:12px 0 0">Web đang hiện giá online theo khung giờ. Giá thường: <b>${dong(g.pt)}</b> <button class="chip" data-gia="${g.pt}" style="margin-left:6px;padding:5px 10px">Dùng giá này</button></p>`:''}
   <div class="hai"><div><label for="ig">Giá làm trả góp</label><input id="ig" inputmode="numeric" class="num" value="${fmt(CH.gia)}"></div><div><label for="it">Đưa trước</label><input id="it" inputmode="numeric" class="num" value="${fmt(CH.tra)}"></div></div>
   <div class="hang" role="group" aria-label="Phần trăm đưa trước" style="margin-top:10px">${PT.map(v=>`<button class="chip" data-pt="${v}" aria-pressed="${CH.pt===v}">${v}%</button>`).join('')}</div><p class="mut" id="tom" style="margin:10px 0 0"></p></div><div id="ds"></div>`;
@@ -156,9 +158,9 @@ function veDS(){
   if(!L.length)h+='<div class="card"><h2>Chưa có gói cho sản phẩm này</h2><p class="mut">Không gói nào khớp nhóm hàng và mức giá. Kiểm tra lại ở “Gói trả góp”.</p></div>';
   /* Trừ sai số làm tròn 1.000đ */
   const trong=g=>tra>=gia*g.min/100-1&&tra<=gia*g.max/100+1000,A=L.filter(trong),B=L.filter(g=>!trong(g));
-  h+=A.map((g,i)=>`<article class="card"><div class="dau"><div><h2>${esc([g.cty,g.ten].filter(Boolean).join(' · '))}</h2><p class="mut" style="margin:2px 0 0">Kỳ hạn được làm: ${g.ky.join(', ')} tháng · Đưa trước ${g.min}–${g.max}%<br>${g.lai?`Lãi ${String(g.lai).replace('.',',')}%/tháng (${g.kieu==='giam'?'dư nợ giảm dần':'lãi phẳng'})`:'Lãi 0%'}${g.bh?` · Bảo hiểm ${String(g.bh).replace('.',',')}% khoản vay`:''}</p></div><button class="chip" data-chep="${esc(g.id)}">Chép</button></div>
-  <table><thead><tr><th>Số tháng</th><th>Mỗi tháng<br>chưa phí thu hộ</th><th>Mỗi tháng<br>có thu hộ ${g.thuho/1000}k</th><th>Trả thêm<br>so với giá*</th></tr></thead><tbody>${g.ky.map(n=>{const k=tinhGop(gia,tra,n,g);return`<tr><td>${n}</td><td><b>${fmt(k.thang)}</b></td><td><b>${fmt(k.thangPhi)}</b></td><td>${fmt(k.chenhPhi)}</td></tr>`}).join('')}</tbody></table><p class="mut" style="margin:8px 0 0">* Đã gồm lãi, bảo hiểm, phí thu hộ và làm tròn lên 1.000đ mỗi tháng.</p></article>`).join('');
-  h+=B.map(g=>{const thap=tra<gia*g.min/100,v=thap?tron(gia*g.min/100):Math.floor(gia*g.max/1e5)*1000;return`<div class="card khong"><h2>${esc([g.cty,g.ten].filter(Boolean).join(' · '))}</h2><p class="mut">${thap?'Cần đưa trước ít nhất':'Chỉ được đưa trước tối đa'} ${thap?g.min:g.max}% (${dong(v)}).</p><button class="chip" data-tra="${v}">Đưa trước ${dong(v)}</button></div>`}).join('');
+  h+=A.map((g,i)=>`<article class="card"><div class="dau"><div><h2>${esc([g.cty,g.ten].filter(Boolean).join(' · '))}</h2><p class="mut" style="margin:2px 0 0">Kỳ hạn được làm: ${g.ky.join(', ')} tháng · Đưa trước ${g.min===g.max?g.min:g.min+'–'+g.max}%<br>${g.lai?`Lãi ${String(g.lai).replace('.',',')}%/tháng (${g.kieu==='giam'?'dư nợ giảm dần':'lãi phẳng'})`:'Lãi 0%'}${g.bh?` · Bảo hiểm ${String(g.bh).replace('.',',')}% khoản vay`:''}</p></div><button class="chip" data-chep="${esc(g.id)}">Chép</button></div>
+  <table><thead><tr><th>Số tháng</th><th>Mỗi tháng<br>chưa phí thu hộ</th><th>Mỗi tháng<br>có thu hộ ${g.thuho/1000}k</th><th>Trả thêm<br>so với giá*</th></tr></thead><tbody>${g.ky.map(n=>{const k=tinhGop(gia,tra,n,g);return`<tr><td>${n}</td><td><b>${fmt(k.thang)}</b></td><td><b>${fmt(k.thangPhi)}</b></td><td>${fmt(k.chenhPhi)}</td></tr>`}).join('')}</tbody></table><p class="mut" style="margin:8px 0 0">* Đã gồm lãi, bảo hiểm, phí thu hộ và làm tròn lên 500đ mỗi tháng như web.</p></article>`).join('');
+  h+=B.map(g=>{const thap=tra<gia*g.min/100,v=thap||g.min===g.max?tron(gia*g.min/100):Math.floor(gia*g.max/1e5)*1000;return`<div class="card khong"><h2>${esc([g.cty,g.ten].filter(Boolean).join(' · '))}</h2><p class="mut">${g.min===g.max?'Gói này đưa trước':thap?'Cần đưa trước ít nhất':'Chỉ được đưa trước tối đa'} ${thap?g.min:g.max}% (${dong(v)}).</p><button class="chip" data-tra="${v}">Đưa trước ${dong(v)}</button></div>`}).join('');
   $('#ds').innerHTML=h;
 }
 function chep(id){
@@ -169,15 +171,15 @@ function chep(id){
 
 /* ===== Màn hình gói ===== */
 let NHAP=[];
-const O=[['cty','Công ty tài chính'],['ten','Tên gói'],['ky','Kỳ hạn (tháng)','6, 9, 12'],['min','Đưa trước từ (%)'],['max','Đến (%)'],['lai','Lãi mỗi tháng (%)'],['kieu','Cách tính lãi'],['bh','Bảo hiểm (% khoản vay)'],['thuho','Phí thu hộ mỗi tháng'],['tu','Giá sản phẩm từ'],['den','Giá đến (0 là không giới hạn)'],['nhom','Nhóm hàng (trống là tất cả)','Điện thoại, Laptop'],['chua','Chỉ sản phẩm có chữ','iphone 17 pro max, ipad air'],['tru','Trừ sản phẩm có chữ','cũ']];
-const giaTri=(g,k)=>k==='ky'?g.ky.join(', '):['tu','den','thuho'].includes(k)?fmt(g[k]):String(g[k]??'').replace('.',['lai','bh','min','max'].includes(k)?',':'.');
-const docO=(k,v)=>k==='ky'?(String(v).match(/\d+/g)||[]).map(Number):['tu','den','thuho'].includes(k)?so(v):['lai','bh','min','max'].includes(k)?le(v):k==='kieu'?(/giam/.test(norm(v))?'giam':'phang'):v;
-const COT=['cty','ten','nhom','chua','tu','den','min','max','ky','lai','kieu','bh','thuho'],COTT=['Công ty','Tên gói','Nhóm hàng','Sản phẩm','Giá từ','Giá đến','Trước từ %','Trước đến %','Kỳ hạn','Lãi %/tháng','Kiểu lãi','Bảo hiểm %','Thu hộ'];
+const O=[['cty','Công ty tài chính'],['ten','Tên gói'],['ky','Kỳ hạn (tháng)','6, 9, 12'],['min','Đưa trước từ (%)'],['max','Đến (%)'],['lai','Lãi mỗi tháng (%)'],['kieu','Cách tính lãi'],['bh','Bảo hiểm (% khoản vay)'],['thuho','Phí thu hộ mỗi tháng'],['tu','Giá sản phẩm từ'],['den','Giá đến (0 là không giới hạn)'],['gia','Giá trả chậm riêng (0 là theo giá web)'],['nhom','Nhóm hàng (trống là tất cả)','Điện thoại, Laptop'],['chua','Chỉ sản phẩm có chữ','iphone 17 pro max, ipad air'],['tru','Trừ sản phẩm có chữ','cũ']];
+const giaTri=(g,k)=>k==='ky'?g.ky.join(', '):['tu','den','gia','thuho'].includes(k)?fmt(g[k]):String(g[k]??'').replace('.',['lai','bh','min','max'].includes(k)?',':'.');
+const docO=(k,v)=>k==='ky'?(String(v).match(/\d+/g)||[]).map(Number):['tu','den','gia','thuho'].includes(k)?so(v):['lai','bh','min','max'].includes(k)?le(v):k==='kieu'?(/giam/.test(norm(v))?'giam':'phang'):v;
+const COT=['cty','ten','nhom','chua','tu','den','min','max','ky','lai','kieu','bh','thuho','gia'],COTT=['Công ty','Tên gói','Nhóm hàng','Sản phẩm','Giá từ','Giá đến','Trước từ %','Trước đến %','Kỳ hạn','Lãi %/tháng','Kiểu lãi','Bảo hiểm %','Thu hộ','Giá trả chậm'];
 function veGoi(){
-  const ng=[...new Set(SP.map(p=>p.nhom))].sort((a,b)=>a.localeCompare(b,'vi')),noi=NGUON==='chung'?'Đang dùng bộ gói chung của cụm.':NGUON==='may'?'Bộ gói này chỉ lưu trên máy đang dùng.':'Chưa có gói thật, dưới đây là gói mẫu.';
+  const ng=[...new Set(SP.map(p=>p.nhom))].sort((a,b)=>a.localeCompare(b,'vi')),noi=NGUON==='mau'?'Mới có gói thật của iPhone 18 Pro Max 256GB (web TopZone, 31/12). Sản phẩm khác đang dùng gói mẫu.':NGUON==='chung'?'Đang dùng bộ gói chung của cụm.':NGUON==='may'?'Bộ gói này chỉ lưu trên máy đang dùng.':'Chưa có gói thật, dưới đây là gói mẫu.';
   $('#goi').innerHTML=`<div class="card"><h1>Gói trả góp</h1><p class="mut" style="margin:4px 0 0">${noi} ${QUYEN==='sua'?'Bấm lưu là cả cụm dùng bản mới.':QUYEN==='xem'?'Chỉ quản lý được sửa bộ gói chung.':VAO?'':'<a href="../">Đăng nhập tool giá</a> để dùng bộ gói chung.'}</p></div>
   <datalist id="ng">${ng.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
-  ${NHAP.map((g,i)=>`<div class="card" data-i="${i}"><div class="dau"><h2>${esc([g.cty,g.ten].filter(Boolean).join(' · ')||'Gói mới')}${g.mau?' (mẫu)':''}</h2><button class="btn ph xoa" data-xoa="${i}">Xóa</button></div><div class="luoi">${O.map(([k,l,ph])=>`<div class="${['chua','tru','nhom'].includes(k)?'rong':''}"><label for="o${i}${k}">${l}</label>${k==='kieu'?`<select id="o${i}kieu" data-o="kieu"><option value="phang">Lãi phẳng</option><option value="giam" ${g.kieu==='giam'?'selected':''}>Dư nợ giảm dần</option></select>`:`<input id="o${i}${k}" data-o="${k}" value="${esc(giaTri(g,k))}" ${ph?`placeholder="${ph}"`:''} ${k==='nhom'?'list="ng"':''} ${['tu','den','thuho'].includes(k)?'inputmode="numeric"':['min','max','lai','bh'].includes(k)?'inputmode="decimal"':''}>`}</div>`).join('')}</div></div>`).join('')}
+  ${NHAP.map((g,i)=>`<div class="card" data-i="${i}"><div class="dau"><h2>${esc([g.cty,g.ten].filter(Boolean).join(' · ')||'Gói mới')}${g.mau?' (mẫu)':''}</h2><button class="btn ph xoa" data-xoa="${i}">Xóa</button></div><div class="luoi">${O.map(([k,l,ph])=>`<div class="${['chua','tru','nhom'].includes(k)?'rong':''}"><label for="o${i}${k}">${l}</label>${k==='kieu'?`<select id="o${i}kieu" data-o="kieu"><option value="phang">Lãi phẳng</option><option value="giam" ${g.kieu==='giam'?'selected':''}>Dư nợ giảm dần</option></select>`:`<input id="o${i}${k}" data-o="${k}" value="${esc(giaTri(g,k))}" ${ph?`placeholder="${ph}"`:''} ${k==='nhom'?'list="ng"':''} ${['tu','den','gia','thuho'].includes(k)?'inputmode="numeric"':['min','max','lai','bh'].includes(k)?'inputmode="decimal"':''}>`}</div>`).join('')}</div></div>`).join('')}
   <div class="hang" style="margin-bottom:12px"><button class="btn" id="luu">Lưu bộ gói</button><button class="btn ph" id="them">Thêm gói</button></div>
   <div class="card"><h2>Dán từ Excel</h2><p class="mut" style="margin:4px 0 8px">Chép các dòng trong Excel theo đúng thứ tự cột, dán vào ô dưới: ${COTT.join(' | ')}.</p><label for="dan">Dữ liệu dán</label><textarea id="dan"></textarea><div class="hang" style="margin-top:10px"><button class="btn ph" id="dthay">Thay toàn bộ</button><button class="btn ph" id="dthem">Thêm vào cuối</button><button class="btn ph" id="xuat">Chép bộ gói ra Excel</button></div><p id="dloi" class="mut" role="alert"></p></div>`;
 }
