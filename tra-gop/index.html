@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Trả góp 351">
+<title>Tính trả góp – 351</title>
+<style>
+:root{--bg:#F4F5F7;--sf:#fff;--ink:#0F172A;--mut:#5B6880;--line:#DDE3EC;--brand:#111827;--gold:#F5B301;--pri:#2563EB;--soft:#EEF4FF;--red:#C81E1E;--amb:#FEF3C7;--ambi:#7A4B00}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Segoe UI",system-ui,Roboto,Arial,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #93B4FF;outline-offset:1px}
+header{background:var(--brand);color:#fff;padding:0 16px;height:54px;display:flex;align-items:center;gap:12px}
+header b{font-size:17px}header b i{font-style:normal;color:var(--gold)}
+header button{margin-left:auto;background:#1f2937;border:1px solid #475569;color:#fff;border-radius:8px;padding:8px 12px;font-weight:600;cursor:pointer}
+main{max-width:860px;margin:0 auto;padding:14px 16px 60px}
+.card{background:var(--sf);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+input,select,textarea{width:100%;border:1px solid #B9C3D3;border-radius:9px;padding:10px 12px;background:#fff;min-width:0}
+#q{font-size:18px;padding:13px 14px}
+label{display:block;font-weight:600;font-size:14px;margin:0 0 5px}
+.mut{color:var(--mut);font-size:14px}.num{font-variant-numeric:tabular-nums}
+#kq{list-style:none;margin:8px 0 0;padding:0}
+#kq button{display:flex;width:100%;gap:12px;justify-content:space-between;align-items:baseline;text-align:left;border:0;border-top:1px solid var(--line);background:none;padding:12px 4px;cursor:pointer}
+#kq button:hover{background:var(--soft)}#kq b{white-space:nowrap}
+h1{font-size:20px;line-height:1.3;margin:0}h2{font-size:17px;margin:0}
+.hang{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:1px solid #B9C3D3;background:#fff;border-radius:9px;padding:9px 13px;cursor:pointer;font-weight:600}
+.chip[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:#fff}
+.chip small{display:block;font-weight:400;font-size:12.5px}
+.hai{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+table{width:100%;border-collapse:collapse;margin-top:10px}
+th{font-size:13px;color:var(--mut);font-weight:600;text-align:right;padding:6px 6px;vertical-align:bottom}
+td{text-align:right;padding:10px 6px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left;padding-left:0}th:last-child,td:last-child{padding-right:0}
+td b{font-size:17px}
+.canh{background:var(--amb);color:var(--ambi);border-radius:9px;padding:10px 12px;font-size:14.5px;margin:0 0 12px}
+.khong{opacity:.95}.khong h2{font-size:15.5px}.khong p{margin:4px 0 8px}
+.btn{background:var(--pri);color:#fff;border:0;border-radius:9px;padding:11px 16px;font-weight:600;cursor:pointer}
+.btn.ph{background:#fff;color:var(--ink);border:1px solid #B9C3D3}.btn.xoa{color:var(--red)}
+.dau{display:flex;justify-content:space-between;gap:10px;align-items:start}
+.luoi{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:11px;margin-top:10px}.rong{grid-column:1/-1}
+textarea{min-height:130px;font-size:14px;font-family:ui-monospace,Consolas,monospace}
+#tb{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--brand);color:#fff;border-radius:10px;padding:11px 16px;max-width:90vw}
+[hidden]{display:none!important}
+@media(max-width:480px){.hai{gap:10px}td b{font-size:16px}th{font-size:12px}}
+</style>
+</head>
+<body>
+<header><b>Tính <i>trả góp</i></b><button id="doi">Gói trả góp</button></header>
+<main>
+<section id="tinh">
+  <div class="card"><label for="q">Tên sản phẩm</label><input id="q" type="search" autocomplete="off" placeholder="Ví dụ: iphone 17 pro max 256" disabled><p class="mut" id="tt" style="margin:8px 0 0" role="status">Đang tải giá ba trang…</p><ul id="kq"></ul></div>
+  <div id="sp"></div>
+</section>
+<section id="goi" hidden></section>
+</main>
+<div id="tb" role="status" hidden></div>
+<script>
+'use strict';
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const fmt=n=>Math.round(n).toLocaleString('vi-VN'),dong=n=>fmt(n)+'đ';
+const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/[^a-z0-9]+/g,' ').trim();
+const so=s=>{const m=String(s??'').replace(/[^\d]/g,'');return m?+m:0},le=s=>parseFloat(String(s??'').replace(',','.').replace(/[^\d.]/g,''))||0;
+const SITE={tz:'TopZone',tgdd:'TGDĐ',dmx:'Điện Máy Xanh'},WEB={tz:'https://www.topzone.vn/',tgdd:'https://www.thegioididong.com/',dmx:'https://www.dienmayxanh.com/'};
+const baoTin=t=>{const b=$('#tb');b.textContent=t;b.hidden=false;clearTimeout(baoTin.t);baoTin.t=setTimeout(()=>b.hidden=true,3000)};
+
+/* ===== Cách tính (hàm thuần, kiểm thử được) ===== */
+const tron=n=>Math.ceil(n/1000-1e-9)*1000;
+/* lãi phẳng: tính trên khoản vay ban đầu. dư nợ giảm dần: chia đều theo công thức niên kim. bh: bảo hiểm cộng vào khoản vay */
+function tinhGop(gia,tra,n,g){
+  const vay=gia-tra,goc=vay*(1+(g.bh||0)/100),r=(g.lai||0)/100;
+  const m=tron(!r?goc/n:g.kieu==='giam'?goc*r/(1-Math.pow(1+r,-n)):goc/n+goc*r);
+  const th=g.thuho??12000;return{n,vay,thang:m,thangPhi:m+th,chenh:tra+m*n-gia,chenhPhi:tra+(m+th)*n-gia};
+}
+const dsTu=s=>String(s||'').split(/[,;\n]/).map(norm).filter(Boolean);
+const khop=(ten,ds)=>ds.some(k=>k.split(' ').every(t=>(' '+ten+' ').includes(' '+t+' ')));
+function hopGoi(g,p,gia){
+  if(g.nhom&&!dsTu(g.nhom).includes(norm(p.nhom)))return false;const t=norm(p.ten+' '+p.hang);
+  if(g.chua&&!khop(t,dsTu(g.chua)))return false;if(g.tru&&khop(t,dsTu(g.tru)))return false;
+  return gia>=(g.tu||0)&&(!g.den||gia<=g.den);
+}
+
+/* ===== Gói trả góp ===== */
+const MAU=[{id:'mau',mau:1,cty:'Gói mẫu',ten:'Trả chậm 0%',nhom:'',chua:'',tru:'',tu:3e6,den:0,min:30,max:70,ky:[6,9,12],lai:0,kieu:'phang',bh:0,thuho:12000}];
+let GOI=MAU,NGUON='mau',GAT='';
+const doc=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}},ghi=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const sach=g=>({id:String(g.id||Math.random().toString(36).slice(2,9)),...(g.mau?{mau:1}:{}),cty:String(g.cty||'').trim(),ten:String(g.ten||'').trim(),nhom:String(g.nhom||'').trim(),chua:String(g.chua||'').trim(),tru:String(g.tru||'').trim(),
+  tu:+g.tu||0,den:+g.den||0,min:Math.min(100,+g.min||0),max:Math.min(100,+g.max||100),ky:[...new Set((g.ky||[]).map(Number).filter(n=>n>0&&n<=60))].sort((a,b)=>a-b),lai:+g.lai||0,kieu:g.kieu==='giam'?'giam':'phang',bh:+g.bh||0,thuho:g.thuho==null?12000:+g.thuho});
+/* Dùng chung đăng nhập với tool giá (cùng tên miền). Chưa đăng nhập hoặc máy chủ chưa có chỗ lưu thì giữ trên máy này */
+const TKURL='https://iauxgnnybhzqeirnqaen.supabase.co',TKKEY='sb_publishable_NRvEe2l11DFIHjQZzQinIQ_ASSaVsyX';
+async function goiMC(p,b,at){const r=await fetch(TKURL+p,{method:'POST',headers:{apikey:TKKEY,'Content-Type':'application/json',...(at?{Authorization:'Bearer '+at}:{})},body:JSON.stringify(b||{})}),t=await r.text();let j=null;try{j=JSON.parse(t)}catch(e){}if(!r.ok){const e=new Error((j&&(j.message||j.msg))||'Máy chủ báo lỗi '+r.status);e.ma=r.status;throw e}return j}
+async function phien(){
+  const con=s=>s&&s.at&&s.exp-Date.now()>6e4;let s=doc('pt_tk');if(!s||!s.rt)return'';if(con(s))return s.at;
+  const lam=async()=>{s=doc('pt_tk');if(!s)return'';if(con(s))return s.at;const r=await goiMC('/auth/v1/token?grant_type=refresh_token',{refresh_token:s.rt});ghi('pt_tk',{...s,at:r.access_token,rt:r.refresh_token,exp:Date.now()+(r.expires_in||3600)*1000});return r.access_token};
+  return navigator.locks?navigator.locks.request('tz-tk',lam):lam();
+}
+let QUYEN='',VAO=false;
+async function napGoi(){
+  const m=doc('tg_goi');if(Array.isArray(m)&&m.length){GOI=m.map(sach);NGUON='may'}
+  try{const at=await phien();if(!at)return;VAO=true;const r=await goiMC('/rest/v1/rpc/gia_tragop_xem',{},at);QUYEN=r.sua?'sua':'xem';if(Array.isArray(r.goi)&&r.goi.length){GOI=r.goi.map(sach);NGUON='chung';GAT=r.at||'';ghi('tg_goi',GOI)}}catch(e){console.warn('goi',e.message)}
+}
+async function luuGoi(L){
+  const g=L.map(sach),x=g.find(q=>!q.ten||!q.ky.length||q.min>q.max);if(x)throw new Error(`Gói "${x.ten||'chưa đặt tên'}" cần có tên, kỳ hạn, và trả trước từ không lớn hơn đến.`);
+  if(QUYEN==='sua'){await goiMC('/rest/v1/rpc/gia_tragop_ghi',{p:g},await phien());NGUON='chung';GAT=new Date().toISOString()}else NGUON='may';
+  GOI=g;ghi('tg_goi',g);
+}
+
+/* ===== Giá ===== */
+let SP=[],LUC={};
+const goc=/^https?:/.test(location.protocol)&&!window.TG_DATA?'../data/':(window.TG_DATA||'https://raw.githubusercontent.com/dohung712/giaweb/main/data/');
+function gop3(D){
+  const P=new Map();
+  for(const s of['tz','tgdd','dmx'])for(const w of D[s]||[]){if(!w.ok||!(w.p>0))continue;const k=w.c||s+w.i;let o=P.get(k);if(!o)P.set(k,o={ten:w.n,hang:w.b,nhom:w.g,gia:{}});if(!o.gia[s])o.gia[s]={p:w.p,l:w.l,pt:w.pt||0,u:w.u,e:w.e}}
+  /* Khác màu mà cùng tên, cùng giá thì gộp một dòng */
+  const M=new Map();for(const o of P.values()){const k=norm(o.ten)+'|'+Object.entries(o.gia).map(([s,g])=>s+g.p).join();if(!M.has(k))M.set(k,{...o,k:' '+norm(o.ten+' '+o.hang+' '+o.nhom)+' ',max:Math.max(...Object.values(o.gia).map(g=>g.p))})}
+  return[...M.values()];
+}
+async function napGia(){
+  const D={},hong=[];await Promise.all(Object.keys(SITE).map(async s=>{try{const r=await fetch(goc+s+'.json',{cache:'no-cache'});if(!r.ok)throw 0;const j=await r.json();D[s]=j.items;LUC[s]=j.at}catch(e){hong.push(SITE[s])}}));
+  SP=gop3(D);const L=Object.values(LUC).sort(),t=$('#tt');
+  if(!SP.length){t.innerHTML='Chưa tải được giá. <button class="chip" id="lai">Tải lại</button>';$('#lai').onclick=()=>location.reload();return}
+  const d=new Date(L[0]),cu=Date.now()-d>36*36e5;
+  t.textContent=`Giá web tại Đà Nẵng, quét lúc ${d.toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'})}.${cu?' Giá đã cũ, kiểm tra lại trước khi báo khách.':''}${hong.length?' Chưa tải được '+hong.join(', ')+'.':''}`;
+  $('#q').disabled=false;$('#q').focus();
+}
+function tim(q){
+  const n=(' '+norm(q)+' ').replace(/ (ip|iph) ?(?=\d| )/g,' iphone ').replace(/ (prm|promax|pm) /g,' pro max ').replace(/ ss /g,' samsung ').replace(/ mb /g,' macbook ').trim();if(n.length<2)return[];const T=n.split(' ').filter(Boolean);
+  const phu=/bo dan|mieng dan|mieng lot|ban phim|phan mem|op lung|bao da|day deo|cap |sac |kinh cuong|phu kien|vo bao ve|balo|tui |gia do/,muonPhu=phu.test(n+' ');
+  return SP.map(p=>{let d=0;for(const t of T){if(p.k.includes(' '+t+' '))d+=3;else if(p.k.includes(' '+t))d+=2;else if(t.length>2&&p.k.includes(t))d+=1;else return null}
+    if(p.k.startsWith(' '+n))d+=4;if(!muonPhu&&phu.test(p.k))d-=8;return{p,d:d-p.k.length/60}}).filter(Boolean).sort((a,b)=>b.d-a.d||b.p.max-a.p.max).slice(0,12).map(x=>x.p);
+}
+
+/* ===== Màn hình tính ===== */
+let CH=null; /* {p,site,gia,tra,pt} pt: % đang giữ, null khi nhập số tiền */
+let KQ=[];
+function veKQ(){const v=$('#q').value;KQ=tim(v);$('#kq').innerHTML=KQ.length?KQ.map((p,i)=>{const G=Object.values(p.gia).map(g=>g.p),a=Math.min(...G),b=Math.max(...G);return`<li><button data-sp="${i}"><span>${esc(p.ten)}<br><span class="mut">${esc(p.nhom)} · ${Object.keys(p.gia).map(s=>SITE[s]).join(', ')}</span></span><b class="num">${a===b?dong(a):fmt(a)+' – '+dong(b)}</b></button></li>`}).join(''):norm(v).length>1?'<li class="mut" style="padding:10px 4px">Không thấy sản phẩm đang bán. Thử gõ ngắn hơn, ví dụ chỉ tên dòng máy.</li>':''}
+function chon(p){const s=['tz','tgdd','dmx'].find(s=>p.gia[s]);CH={p,site:s,gia:p.gia[s].p,pt:30};CH.tra=tron(CH.gia*.3);$('#kq').innerHTML='';$('#q').value=p.ten;veSP();$('#sp').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+const PT=[0,10,20,30,40,50,60,70];
+function veSP(){
+  const{p,site}=CH,g=p.gia[site];
+  $('#sp').innerHTML=`<div class="card"><h1>${esc(p.ten)}</h1><p class="mut" style="margin:2px 0 12px">${esc(p.nhom)}${g?` · <a href="${WEB[site]+esc(g.u)}" target="_blank" rel="noopener">Xem trên web</a>`:''}</p>
+  <div class="hang" role="group" aria-label="Nguồn giá">${Object.entries(p.gia).map(([s,x])=>`<button class="chip num" data-site="${s}" aria-pressed="${s===site}"><small>${SITE[s]}</small>${dong(x.p)}</button>`).join('')}</div>
+  ${g&&g.pt?`<p class="canh" style="margin:12px 0 0">Web đang hiện giá online theo khung giờ. Giá thường: <b>${dong(g.pt)}</b> <button class="chip" data-gia="${g.pt}" style="margin-left:6px;padding:5px 10px">Dùng giá này</button></p>`:''}
+  <div class="hai"><div><label for="ig">Giá làm trả góp</label><input id="ig" inputmode="numeric" class="num" value="${fmt(CH.gia)}"></div><div><label for="it">Đưa trước</label><input id="it" inputmode="numeric" class="num" value="${fmt(CH.tra)}"></div></div>
+  <div class="hang" role="group" aria-label="Phần trăm đưa trước" style="margin-top:10px">${PT.map(v=>`<button class="chip" data-pt="${v}" aria-pressed="${CH.pt===v}">${v}%</button>`).join('')}</div><p class="mut" id="tom" style="margin:10px 0 0"></p></div><div id="ds"></div>`;
+  veDS();
+}
+function veDS(){
+  const{p,gia,tra}=CH;let h='';
+  $('#tom').textContent=gia>0?`Đưa trước ${(tra/gia*100).toLocaleString('vi-VN',{maximumFractionDigits:1})}%, góp ${dong(Math.max(0,gia-tra))}.`:'';
+  document.querySelectorAll('[data-pt]').forEach(b=>b.setAttribute('aria-pressed',CH.pt===+b.dataset.pt));
+  if(!(gia>0)||tra>=gia){$('#ds').innerHTML='<p class="canh">Số tiền đưa trước phải nhỏ hơn giá sản phẩm.</p>';return}
+  const L=GOI.filter(g=>hopGoi(g,p,gia));
+  if(L.some(g=>g.mau))h+='<p class="canh"><b>Đang dùng gói mẫu, chưa phải gói thật.</b> Vào “Gói trả góp” nhập gói của hệ thống trước khi báo khách.</p>';
+  if(!L.length)h+='<div class="card"><h2>Chưa có gói cho sản phẩm này</h2><p class="mut">Không gói nào khớp nhóm hàng và mức giá. Kiểm tra lại ở “Gói trả góp”.</p></div>';
+  /* Trừ sai số làm tròn 1.000đ */
+  const trong=g=>tra>=gia*g.min/100-1&&tra<=gia*g.max/100+1000,A=L.filter(trong),B=L.filter(g=>!trong(g));
+  h+=A.map((g,i)=>`<article class="card"><div class="dau"><div><h2>${esc([g.cty,g.ten].filter(Boolean).join(' · '))}</h2><p class="mut" style="margin:2px 0 0">Kỳ hạn được làm: ${g.ky.join(', ')} tháng · Đưa trước ${g.min}–${g.max}%<br>${g.lai?`Lãi ${String(g.lai).replace('.',',')}%/tháng (${g.kieu==='giam'?'dư nợ giảm dần':'lãi phẳng'})`:'Lãi 0%'}${g.bh?` · Bảo hiểm ${String(g.bh).replace('.',',')}% khoản vay`:''}</p></div><button class="chip" data-chep="${esc(g.id)}">Chép</button></div>
+  <table><thead><tr><th>Số tháng</th><th>Mỗi tháng<br>chưa phí thu hộ</th><th>Mỗi tháng<br>có thu hộ ${g.thuho/1000}k</th><th>Trả thêm<br>so với giá*</th></tr></thead><tbody>${g.ky.map(n=>{const k=tinhGop(gia,tra,n,g);return`<tr><td>${n}</td><td><b>${fmt(k.thang)}</b></td><td><b>${fmt(k.thangPhi)}</b></td><td>${fmt(k.chenhPhi)}</td></tr>`}).join('')}</tbody></table><p class="mut" style="margin:8px 0 0">* Đã gồm lãi, bảo hiểm, phí thu hộ và làm tròn lên 1.000đ mỗi tháng.</p></article>`).join('');
+  h+=B.map(g=>{const thap=tra<gia*g.min/100,v=thap?tron(gia*g.min/100):Math.floor(gia*g.max/1e5)*1000;return`<div class="card khong"><h2>${esc([g.cty,g.ten].filter(Boolean).join(' · '))}</h2><p class="mut">${thap?'Cần đưa trước ít nhất':'Chỉ được đưa trước tối đa'} ${thap?g.min:g.max}% (${dong(v)}).</p><button class="chip" data-tra="${v}">Đưa trước ${dong(v)}</button></div>`}).join('');
+  $('#ds').innerHTML=h;
+}
+function chep(id){
+  const g=GOI.find(x=>x.id===id),{p,gia,tra}=CH;
+  const t=`${p.ten}\nGiá: ${dong(gia)}\nĐưa trước: ${dong(tra)}\n${g.ten} (${g.cty})\n`+g.ky.map(n=>{const k=tinhGop(gia,tra,n,g);return`• ${n} tháng: ${dong(k.thang)}/tháng, gồm phí thu hộ ${dong(k.thangPhi)}/tháng`}).join('\n');
+  navigator.clipboard.writeText(t).then(()=>baoTin('Đã chép để gửi khách'),()=>baoTin('Trình duyệt chưa cho chép'));
+}
+
+/* ===== Màn hình gói ===== */
+let NHAP=[];
+const O=[['cty','Công ty tài chính'],['ten','Tên gói'],['ky','Kỳ hạn (tháng)','6, 9, 12'],['min','Đưa trước từ (%)'],['max','Đến (%)'],['lai','Lãi mỗi tháng (%)'],['kieu','Cách tính lãi'],['bh','Bảo hiểm (% khoản vay)'],['thuho','Phí thu hộ mỗi tháng'],['tu','Giá sản phẩm từ'],['den','Giá đến (0 là không giới hạn)'],['nhom','Nhóm hàng (trống là tất cả)','Điện thoại, Laptop'],['chua','Chỉ sản phẩm có chữ','iphone 17 pro max, ipad air'],['tru','Trừ sản phẩm có chữ','cũ']];
+const giaTri=(g,k)=>k==='ky'?g.ky.join(', '):['tu','den','thuho'].includes(k)?fmt(g[k]):String(g[k]??'').replace('.',['lai','bh','min','max'].includes(k)?',':'.');
+const docO=(k,v)=>k==='ky'?(String(v).match(/\d+/g)||[]).map(Number):['tu','den','thuho'].includes(k)?so(v):['lai','bh','min','max'].includes(k)?le(v):k==='kieu'?(/giam/.test(norm(v))?'giam':'phang'):v;
+const COT=['cty','ten','nhom','chua','tu','den','min','max','ky','lai','kieu','bh','thuho'],COTT=['Công ty','Tên gói','Nhóm hàng','Sản phẩm','Giá từ','Giá đến','Trước từ %','Trước đến %','Kỳ hạn','Lãi %/tháng','Kiểu lãi','Bảo hiểm %','Thu hộ'];
+function veGoi(){
+  const ng=[...new Set(SP.map(p=>p.nhom))].sort((a,b)=>a.localeCompare(b,'vi')),noi=NGUON==='chung'?'Đang dùng bộ gói chung của cụm.':NGUON==='may'?'Bộ gói này chỉ lưu trên máy đang dùng.':'Chưa có gói thật, dưới đây là gói mẫu.';
+  $('#goi').innerHTML=`<div class="card"><h1>Gói trả góp</h1><p class="mut" style="margin:4px 0 0">${noi} ${QUYEN==='sua'?'Bấm lưu là cả cụm dùng bản mới.':QUYEN==='xem'?'Chỉ quản lý được sửa bộ gói chung.':VAO?'':'<a href="../">Đăng nhập tool giá</a> để dùng bộ gói chung.'}</p></div>
+  <datalist id="ng">${ng.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
+  ${NHAP.map((g,i)=>`<div class="card" data-i="${i}"><div class="dau"><h2>${esc([g.cty,g.ten].filter(Boolean).join(' · ')||'Gói mới')}${g.mau?' (mẫu)':''}</h2><button class="btn ph xoa" data-xoa="${i}">Xóa</button></div><div class="luoi">${O.map(([k,l,ph])=>`<div class="${['chua','tru','nhom'].includes(k)?'rong':''}"><label for="o${i}${k}">${l}</label>${k==='kieu'?`<select id="o${i}kieu" data-o="kieu"><option value="phang">Lãi phẳng</option><option value="giam" ${g.kieu==='giam'?'selected':''}>Dư nợ giảm dần</option></select>`:`<input id="o${i}${k}" data-o="${k}" value="${esc(giaTri(g,k))}" ${ph?`placeholder="${ph}"`:''} ${k==='nhom'?'list="ng"':''} ${['tu','den','thuho'].includes(k)?'inputmode="numeric"':['min','max','lai','bh'].includes(k)?'inputmode="decimal"':''}>`}</div>`).join('')}</div></div>`).join('')}
+  <div class="hang" style="margin-bottom:12px"><button class="btn" id="luu">Lưu bộ gói</button><button class="btn ph" id="them">Thêm gói</button></div>
+  <div class="card"><h2>Dán từ Excel</h2><p class="mut" style="margin:4px 0 8px">Chép các dòng trong Excel theo đúng thứ tự cột, dán vào ô dưới: ${COTT.join(' | ')}.</p><label for="dan">Dữ liệu dán</label><textarea id="dan"></textarea><div class="hang" style="margin-top:10px"><button class="btn ph" id="dthay">Thay toàn bộ</button><button class="btn ph" id="dthem">Thêm vào cuối</button><button class="btn ph" id="xuat">Chép bộ gói ra Excel</button></div><p id="dloi" class="mut" role="alert"></p></div>`;
+}
+function docDan(t){
+  const L=[],loi=[];t.split(/\r?\n/).forEach((d,i)=>{if(!d.trim())return;const c=d.split('\t');if(norm(c[0])==='cong ty')return;const g={};COT.forEach((k,j)=>{const v=(c[j]||'').trim();if(v||k!=='thuho')g[k]=docO(k,v)});
+    if(!c[7]||!c[7].trim())g.max=100;const s=sach(g);if(!s.ten||!s.ky.length||s.min>s.max)loi.push(i+1);else L.push(s)});return{L,loi};
+}
+function mo(goi){$('#goi').hidden=!goi;$('#tinh').hidden=goi;$('#doi').textContent=goi?'Tính trả góp':'Gói trả góp';if(goi){NHAP=GOI.map(g=>({...g,ky:[...g.ky]}));veGoi()}else if(CH)veDS();scrollTo(0,0)}
+
+$('#doi').onclick=()=>mo($('#goi').hidden);
+let cho;$('#q').addEventListener('input',()=>{clearTimeout(cho);cho=setTimeout(veKQ,120)});
+$('#q').addEventListener('keydown',e=>{if(e.key==='Enter'){clearTimeout(cho);veKQ();if(KQ[0])chon(KQ[0])}});
+document.addEventListener('input',e=>{const t=e.target;
+  if(t.id==='ig'||t.id==='it'){const v=so(t.value);t.value=v?fmt(v):'';if(t.id==='ig'){CH.gia=v;if(CH.pt!=null){CH.tra=tron(v*CH.pt/100);$('#it').value=fmt(CH.tra)}}else{CH.tra=v;CH.pt=null}veDS()}
+  if(t.dataset.o){const g=NHAP[+t.closest('[data-i]').dataset.i];g[t.dataset.o]=docO(t.dataset.o,t.value);delete g.mau}});
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.sp)chon(KQ[+d.sp]);
+  if(d.site){CH.site=d.site;CH.gia=CH.p.gia[d.site].p;if(CH.pt!=null)CH.tra=tron(CH.gia*CH.pt/100);veSP()}
+  if(d.gia){CH.gia=+d.gia;if(CH.pt!=null)CH.tra=tron(CH.gia*CH.pt/100);$('#ig').value=fmt(CH.gia);$('#it').value=fmt(CH.tra);veDS()}
+  if(d.pt!=null){CH.pt=+d.pt;CH.tra=tron(CH.gia*CH.pt/100);$('#it').value=fmt(CH.tra);veDS()}
+  if(d.tra){CH.tra=+d.tra;CH.pt=null;$('#it').value=fmt(CH.tra);veDS()}
+  if(d.chep)chep(d.chep);
+  if(d.xoa){NHAP.splice(+d.xoa,1);veGoi()}
+  if(b.id==='them'){NHAP.push(sach({ky:[],max:70}));veGoi();const c=document.querySelectorAll('#goi [data-i]');c[c.length-1].querySelector('input').focus()}
+  if(b.id==='luu'){b.disabled=true;try{await luuGoi(NHAP);NHAP=GOI.map(g=>({...g}));veGoi();baoTin(NGUON==='chung'?'Đã lưu cho cả cụm':'Đã lưu trên máy này')}catch(x){baoTin(x.message);b.disabled=false}}
+  if(b.id==='dthay'||b.id==='dthem'){const{L,loi}=docDan($('#dan').value);if(loi.length||!L.length){$('#dloi').textContent=loi.length?`Dòng ${loi.join(', ')} thiếu tên gói, kỳ hạn hoặc sai % đưa trước. Chưa nhập gì.`:'Chưa có dòng nào để nhập.';return}NHAP=b.id==='dthay'?L:[...NHAP.filter(g=>!g.mau),...L];veGoi();baoTin(`Đã đọc ${L.length} gói. Kiểm tra rồi bấm Lưu bộ gói`);scrollTo(0,0)}
+  if(b.id==='xuat'){const t=[COTT,...NHAP.map(g=>COT.map(k=>k==='kieu'?(g.kieu==='giam'?'Giảm dần':'Phẳng'):giaTri(g,k)))].map(r=>r.join('\t')).join('\n');navigator.clipboard.writeText(t).then(()=>baoTin('Đã chép, dán vào Excel'),()=>baoTin('Trình duyệt chưa cho chép'))}
+});
+napGoi().then(()=>{if(CH)veDS()});napGia();
+</script>
+</body>
+</html>
