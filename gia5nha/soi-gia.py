@@ -252,10 +252,8 @@ def dua_ma():
     return 0 if day_kho(viec, 'Gia 5 nha: ma nguon moi') else 1
 
 
-def nhan_ve(ngay):
-    """May GitHub da lam anh hom nay: lay gia moi cho tool, va chep anh vao Drive neu Drive chua co."""
-    kd = os.path.join(KHO, 'gia5nha', 'du-lieu')
-    d = doc_dau(kd, ngay)
+def nhan_gia(kd, ngay):
+    """Kho GitHub da co gia hom nay (dien thoai quet) ma laptop chua co thi lay ve, khoi quet lai."""
     if ngay_du_lieu(os.path.join(kd, 'du-lieu.js')) == ngay and ngay_du_lieu() != ngay:
         sys.path.insert(0, O)
         import quet as Q
@@ -269,6 +267,13 @@ def nhan_ve(ngay):
         chep(os.path.join(kd, 'du-lieu.js'), os.path.join(DATA, 'du-lieu.js.tam'))
         Q.thay(os.path.join(DATA, 'du-lieu.js'))
         ghi(f'Đã nhận giá hôm nay từ kho, tải thêm {len(T)} ảnh sản phẩm')
+
+
+def nhan_ve(ngay):
+    """May GitHub da lam anh hom nay: lay gia moi cho tool, va chep anh vao Drive neu Drive chua co."""
+    kd = os.path.join(KHO, 'gia5nha', 'du-lieu')
+    d = doc_dau(kd, ngay)
+    nhan_gia(kd, ngay)
     # tap lenh Google lay anh ve Drive moi 15 phut; cho du 1 gio roi moi chep thay de khong bi hai ban
     tuoi = (datetime.datetime.now(VN) - datetime.datetime.fromisoformat(d['luc'])).total_seconds()
     goc = tim_drive()
@@ -365,6 +370,7 @@ def main():
             if not os.path.exists(os.path.join(NHO, f)):
                 chep(os.path.join(kg, 'du-lieu', 'soi-gia', f), os.path.join(NHO, f))
         cu = doc_dau(DATA, ngay)
+        nhan_gia(os.path.join(kg, 'du-lieu'), ngay)
     if not quet():
         ghi('LỖI: không quét được giá hôm nay, chưa làm ảnh')
         return 1

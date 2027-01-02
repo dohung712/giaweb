@@ -17,6 +17,7 @@ NHA = ['tz', 'tgdd', 'cps', 'fpt', 'vt']
 WEB = {'tz': 'https://www.topzone.vn/', 'tgdd': 'https://www.thegioididong.com/', 'cps': 'https://cellphones.com.vn/', 'fpt': 'https://fptshop.com.vn/', 'vt': 'https://viettelstore.vn/', 'dmx': 'https://www.dienmayxanh.com/'}
 API = {'tgdd': 'https://api.thegioididong.com/gw/bus-tgdd-tmdt/api', 'tz': 'https://api.topzone.vn/gw/bus-topzone-tmdt/api'}
 GIA_MIN = 100000
+CHO_LAI = 40  # giay cho truoc khi quet lai mot web bi loi
 CAM = {}  # nha -> ly do bi tu choi: gap 401/403/429 thi dung hoi web do, khong co thu tiep
 
 
@@ -1711,11 +1712,18 @@ def main():
     else:
         def lay(nha):
             t = time.time()
-            try:
-                L = {'tz': lambda: doc_mwg('tz'), 'tgdd': lambda: doc_mwg('tgdd'), 'fpt': doc_fpt, 'cps': doc_cps, 'vt': doc_vt}[nha]()
-            except Exception as e:  # noqa
-                bao[nha] = str(e)[:120]
-                L = []
+            for lan in range(3):  # mang chap chon: doi roi quet lai ca web do (01/01/2027 mat TGDD mot luot, anh ghi nham minh het hang)
+                try:
+                    L = {'tz': lambda: doc_mwg('tz'), 'tgdd': lambda: doc_mwg('tgdd'), 'fpt': doc_fpt, 'cps': doc_cps, 'vt': doc_vt}[nha]()
+                    bao.pop(nha, None)
+                    break
+                except Exception as e:  # noqa
+                    bao[nha] = str(e)[:120]
+                    L = []
+                    if isinstance(e, TuChoi) or lan == 2:
+                        break
+                    print(f'[{nha}] lỗi, quét lại lần {lan + 2}: {bao[nha]}')
+                    time.sleep(CHO_LAI * (lan + 1))
             L = [w for w in L if w['p'] >= GIA_MIN]
             print(f'[{nha}] {len(L)} món, {dict(collections.Counter(w["L"] for w in L))}, {time.time() - t:.0f} giây {bao.get(nha, "")}')
             return L
@@ -1729,6 +1737,15 @@ def main():
         if a.loai:
             cu = json.load(gzip.open(TAM, 'rt', encoding='utf-8'))
             dm = {n: [w for w in cu[n] if w['L'] not in a.loai] + [w for w in dm[n] if w['L'] in a.loai] for n in NHA}
+        if a.tu_dong:  # chay tu dong ma thieu TGDD, TopZone thi khong ghi gi, lan sau quet lai
+            try:
+                so = doc_du_lieu(f).get('so') or {}
+            except Exception:  # noqa
+                so = {}
+            thieu = [n for n in ('tgdd', 'tz') if len(dm[n]) < max(1, so.get(n, 0) * .6)]
+            if thieu:
+                print('LỖI: thiếu giá', ', '.join(thieu), 'nên giữ giá cũ, chờ quét lại', bao)
+                return 1
         json.dump(dm, gzip.open(TAM, 'wt', encoding='utf-8'), ensure_ascii=False)
         try:
             ghi_ls(datetime.datetime.now(VN).date().isoformat(), {n: gia_theo_ma(dm[n]) for n in (a.nha or NHA) if dm[n]})
