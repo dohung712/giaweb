@@ -52,6 +52,6 @@ main() {
     fi
     sleep $((lan * ${CHO:-20}))
   done
-  ghi 'LOI: khong dua len duoc GitHub (kiem tra mang, hoac ma GitHub het han)'; exit 1
+  ghi 'LOI: khong dua len duoc GitHub (kiem tra mang, hoac khoa tren GitHub bi xoa)'; exit 1
 }
 main "$@"; exit
